@@ -147,14 +147,15 @@ export function playablePeoples(scenario: Scenario): readonly PlayablePeople[] {
 
 /**
  * The peoples a scenario lets setup play on a given map: `playablePeoples(scenario)` filtered to
- * those that appear in the chosen stored map's `peoples` regions (when the map names any).
+ * those with settlements on the chosen stored map (a `peoples` region with `count` above 0), when
+ * the map names any. A generated map, or none, keeps them all. The New game screen uses the same.
  */
 export function playablePeoplesForMap(scenario: Scenario, mapId?: string): readonly PlayablePeople[] {
   const all = playablePeoples(scenario);
   if (!mapId) return all;
   const entry = scenario.map.stored.find((e) => e.id === mapId);
   if (!entry?.peoples?.length) return all;
-  const onMap = new Set(entry.peoples.map((r) => r.tribe));
+  const onMap = new Set(entry.peoples.filter((r) => r.count > 0).map((r) => r.tribe));
   return all.filter((pp) => onMap.has(pp.id));
 }
 

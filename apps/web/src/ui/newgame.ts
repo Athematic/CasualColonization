@@ -1,4 +1,5 @@
 import {
+  playablePeoplesForMap as enginePlayablePeoplesForMap,
   AI_LEVEL_INFO,
   AI_LEVELS,
   DEFAULT_DIFFICULTY,
@@ -85,15 +86,11 @@ function storedMapSize(id: string): string {
 }
 
 /**
- * The playable peoples present on the selected map. For a generated map (`map === ''`) or a map
- * not listed in `scenario.map.stored`, returns all playable peoples of the scenario; for a stored
- * map, keeps only peoples that have at least one settlement region (`count > 0`) on that map.
+ * The playable peoples present on the selected map (the engine's `playablePeoplesForMap`, which
+ * setup checks too): all of them on a generated map (`map === ''`), else those with settlements there.
  */
 export function playablePeoplesForMap<T extends { id: TribeId }>(scenario: Scenario, peoples: T[], map: string): T[] {
-  if (!map) return peoples;
-  const entry = scenario.map.stored.find((e) => e.id === map);
-  if (!entry) return peoples;
-  const onMap = new Set(entry.peoples.filter((r) => r.count > 0).map((r) => r.tribe));
+  const onMap = new Set(enginePlayablePeoplesForMap(scenario, map || undefined).map((p) => p.id));
   return peoples.filter((p) => onMap.has(p.id));
 }
 
