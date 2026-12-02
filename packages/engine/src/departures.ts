@@ -6,17 +6,18 @@
  *
  * Scenarios without `departs` do nothing and draw no random numbers.
  */
+import { noteHistory } from './history.js';
 import { colonyReport } from './production.js';
 import { hasMetPeople } from './prosperity.js';
 import { colonyWorkers, message } from './queries.js';
 import type { PlayerId } from './rules/nations.js';
-import { scoreBreakdown } from './score.js';
-import { calendarOf, nationEntry, nationOf, nationTitle, scenarioOf, term, yearValue } from './scenarios/index.js';
+import { calendarOf, formatDate, nationEntry, nationTitle, scenarioOf, term, yearValue } from './scenarios/index.js';
 import { turnOfYear } from './scenarios/calendar.js';
 import type { DepartureRule, ThrivingCriteria } from './scenarios/types.js';
 import type { GameState } from './types.js';
 import { colonyList, removeColony, removeUnit, unitList } from './unitindex.js';
-import { endIfNobodyPlays, peoplesAtWarWith } from './victory.js';
+import { bound, endTreaty } from './treaties.js';
+import { endIfNobodyPlays, finishNation, peoplesAtWarWith } from './victory.js';
 
 export interface ThrivingStatus {
   thriving: boolean;
@@ -46,7 +47,8 @@ export function departureYearFor(s: GameState, nation: PlayerId, rule: Departure
 /**
  * Evaluates whether `id` currently meets the three pillars of `criteria`:
  *   1. Settlement: at least `colonies` colonies OR `population` total colonists.
- *   2. Self-sufficiency: non-negative net food and lumber (or food stores >= max(80, pop * 30)).
+ *   2. Self-sufficiency: positive net food and lumber (H21), or food in store covering the winter
+ *      (`criteria.winterStores`: at least `min`, and `perColonist` for each colonist).
  *   3. Standing with peoples: at least `treaties` active treaties with peoples and not at war with all met peoples.
  */
 export function isThriving(s: GameState, id: PlayerId, criteria: ThrivingCriteria): ThrivingStatus {
@@ -65,7 +67,8 @@ export function isThriving(s: GameState, id: PlayerId, criteria: ThrivingCriteri
   const settlement = cols.length >= criteria.colonies || population >= criteria.population;
   const selfSufficient =
     !criteria.selfSufficient ||
-    (cols.length > 0 && ((netFood >= 0 && netLumber >= 0) || foodStored >= Math.max(80, population * 30)));
+    (cols.length > 0 &&
+      ((netFood > 0 && netLumber > 0) || foodStored >= Math.max(criteria.winterStores.min, population * criteria.winterStores.perColonist)));
 
   // Active treaties with native peoples (both Beta 2 people-party treaties and Beta 3 playing-people treaties).
   const playingPeopleIds = new Set<string>(s.players.filter((p) => p.kind === 'people').map((p) => p.id));
@@ -119,17 +122,18 @@ export function processDepartures(s: GameState): void {
     const checkYear = departureYearFor(s, p.id, rule);
     if (year < checkYear || s.turn < turnOfYear(checkYear, cal)) continue;
     const status = isThriving(s, p.id, rule.thriving);
-    const name = nationOf(s, p.id).name;
+    const title = nationTitle(s, p.id);
     if (status.thriving) {
       p.thrived = true;
-      const text = `${nationTitle(s, p.id)} has taken root in ${term(s, 'colonyLand')} and will endure.`;
+      const text = `${title} has taken root in ${term(s, 'colonyLand')} and will endure.`;
       for (const other of s.players) {
         message(s, text, other.id);
       }
+      noteHistory(s, 'event', [p.id], `${title} took root in ${term(s, 'colonyLand')} in ${formatDate(s.turn, cal)}.`);
     } else {
       p.departed = true;
-      const bd = scoreBreakdown(s, p);
-      p.finished = { turn: s.turn, score: bd.total, parts: Object.fromEntries(bd.lines.map((l) => [l.key, l.points])) };
+      // Finished as a nation that has fought its war is (victory.ts), its score kept as it stands.
+      finishNation(s, p);
       // Withdraw all units, colonies, leases, and land claims back to the homeland.
       for (const u of unitList(s).filter((x) => x.owner === p.id)) {
         removeUnit(s, u.id);
@@ -141,10 +145,15 @@ export function processDepartures(s: GameState): void {
         if (tile.use === p.id) delete tile.use;
         if (tile.claim === p.id) delete tile.claim;
       }
-      const text = `Without enough settlers, stores, and peace with the peoples, ${name} withdraws to ${entry.port.name}.`;
+      // Its treaties lapse, as a treaty with a people that has no settlements left does.
+      for (const t of s.treaties ?? []) {
+        if (!t.end && bound(t, p.id)) endTreaty(s, t, 'lapsed');
+      }
+      const text = `Without enough settlers, stores, and peace with the peoples, ${title} withdraws to ${entry.port.name}.`;
       for (const other of s.players) {
         message(s, text, other.id);
       }
+      noteHistory(s, 'event', [p.id], `${title} withdrew to ${entry.port.name} in ${formatDate(s.turn, cal)}.`);
       endIfNobodyPlays(s, text);
     }
   }

@@ -61,7 +61,7 @@ const NORSE: NationEntry = {
   },
   departs: {
     years: [1035, 1050],
-    thriving: { colonies: 2, population: 8, selfSufficient: true, treaties: 1 },
+    thriving: { colonies: 2, population: 8, selfSufficient: true, winterStores: { min: 80, perColonist: 30 }, treaties: 1 },
   },
   colonyNames: [
     // Attested Vinland saga names first (docs/research/vinland.md).

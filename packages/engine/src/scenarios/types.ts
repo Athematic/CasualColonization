@@ -812,8 +812,10 @@ export interface ThrivingCriteria {
   /** At least this many colonies, OR at least `population` total colonists across its colonies. */
   colonies: number;
   population: number;
-  /** Require non-negative net food and lumber production (or sufficient food in store). */
+  /** Require positive net food and lumber production, or food in store covering the winter (`winterStores`). */
   selfSufficient: boolean;
+  /** Food in store that counts as self-sufficient instead: at least `min`, and `perColonist` for each colonist. */
+  winterStores: { min: number; perColonist: number };
   /** At least this many active treaties with peoples (and not at war with all met peoples). */
   treaties: number;
 }
