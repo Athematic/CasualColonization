@@ -2,7 +2,7 @@
 
 The one plan for Casual Colonization. We decide the priorities here together. New ideas first land in [CHANGE_SUGGESTIONS.md](CHANGE_SUGGESTIONS.md) (the inbox). Once discussed, an idea moves into a release below, goes to **Parked**, or is **Rejected** with a reason.
 
-What has already shipped (0.3 to 0.10, Beta 1, Beta 2 and Beta 3) is in [SHIPPED.md](SHIPPED.md).
+What has already shipped (0.3 to 0.10 and Betas 1 to 4) is in [SHIPPED.md](SHIPPED.md).
 
 **How it works**
 - One release at a time, each with a theme.
@@ -32,43 +32,21 @@ Left over from releases that have shipped; the full rows are in [SHIPPED.md](SHI
 - Beta 3: the Mac sprite trial for the peoples' towns and units (T22; procedural art until then), and renaming the sprite files `settlements/iroquois*` to `settlements/haudenosaunee*` on the Mac (`npm run sprites:rename-haudenosaunee`), then dropping the two `iroquois` fallbacks from the painted pack's mapping ([design/native-nations.md](design/native-nations.md) sections 15 and 19).
 - Beta 3: Simon's review of the North-east's drafted history and values (peoples, council members, events, continuity thresholds, the land deal's numbers; [research/north-east-peoples.md](research/north-east-peoples.md)), and the open questions of native-nations.md section 19 (continuity's thresholds now that homelands shrink, the Wendat pressed least, Competent taking land late, how rare a good life should be).
 - After Beta 3 (deferred, Simon, November 2026): a people sharing its homeland's map with a friendly European nation, for example under a cultural exchange (peoples drew maps for Europeans, and the explorers' maps owed much to them); it changes what the Europeans know of the map, so it needs its own tuning (native-nations.md sections 16 and 19). S.
+- Beta 4 (left for Simon, [design/hex-maps.md](design/hex-maps.md) "Release check"): whether a Norse withdrawal should end a Vinland game as the peoples' military win, and whether a departed nation can still win on its frozen score; Bjarni Grímólfsson's effect (a free ship since the review); Vinland's drafted history and values (the Thing's members and effects, [research/vinland.md](research/vinland.md), the thriving and departure balance, the Norse's sea lane and colonists against H21); Vinland's catalogue (it uses the Americas' units, goods, buildings, rumours and immigrants: caravels, muskets, tobacco, the Fountain of Youth) and events (none yet); the bench hashes for Vinland once its outcomes are settled; and the visual items of steps 1–6 (coast corner rounding, the default style on hexes, the placeholder style in the menu for every game, overlapping yield badges on the colony tile).
+- Beta 4: railroads on hexes (step 7), once railroads exist.
 - `npm test` at most 6 s on the Mac worker: it stays at about 9 s, bound by total CPU time; getting under 6 s would mean shorter test games, which weakens them (0.10 target, not met).
-
-## Beta 4: Hex maps
-
-Status: `built, ready for review`: steps 1–6 built on `claude/beta4-hex-maps` (merged with `origin/main` / Beta 3): step 1 (hexagon rules, `hex-test`, growing work area, movement keys), steps 2–3 (stored rivers, hex geometry, schematic style, minimap, colony hex flower), step 4 (conversion tool, `north-east-hex` and expanded `vinland-atlantic` maps, Vinland scenario with the Norse, thriving/departure rules, 18-member Thing council, tournaments, and Mac speed gate), step 5 (placeholder sprite pack and missing-ids check), and step 6 (Ligne claire and painted pack on hexes); see "Implementation (step 1)" through "Implementation (step 6)" in [design/hex-maps.md](design/hex-maps.md). Not yet merged to `main` (awaits Simon's review). Design: [design/hex-maps.md](design/hex-maps.md) (decisions made on 11 and 26 November 2026: the scenario chooses pointy-top rows or flat-top columns; rivers and roads run through tile centres; movement keys as in other games on hexes; a colony's work area may grow to two rings, gated by scenario data, today's single ring the default; H17 speed target 25%; H21 Vinland design). A scenario can be played on hexagons. Builds the hex steps listed under Later (step 1, the grid abstraction, was done in 0.10) and proves them on Vinland, with the Norse, built here on Beta 3's North-east map (Beta 3 plays that map on squares, without the Norse). The Americas and the Caribbean stay square. About XL.
-
-Simon's decisions on the outline:
-- **Vinland is hex-only** in Beta 4; its square version is dropped.
-- **Australia is built on hexes from the start**, so the order is Beta 3 → Beta 4 → Australia.
-- **No map editor** in Beta 4, unless it helps make the Vinland and Australia maps; the full editor stays Later.
-- **No locally generated hex terrain tiles** in Beta 4: local generation on the Mac may come in Beta 5 or 6. A placeholder sprite pack (flat colours, simple silhouettes, with a missing-ids check) carries the sprite style on hexes until then.
-- **Ligne claire is tried on hexes.**
-
-| Step | What | Size | Prio |
-| --- | --- | --- | --- |
-| 0 | Design note and decisions | S | P1 |
-| 1 | Hexagon rules and a hidden test scenario: 6 directions in either orientation, a work area of 6 that a scenario may grow to 18 (two rings), movement keys | M–L | P1 |
-| 2 | Rivers and roads on hexes (core: today's river masks are square-only): 6-direction masks, river and road movement for units, the path search and braves, conversion of stored river masks | M | P1 |
-| 3 | The schematic style on hexes, with rivers and roads through tile centres; a hex scenario playable | M | P1 |
-| 4 | Vinland on hexes: Beta 3's North-east map as offset hexagon rows with a review pass; the Norse (a `norse` nation from Greenland that leaves unless thriving, the Thing as its council; T17 in [design/native-nations.md](design/native-nations.md)); computer players retuned with tournaments; the Mac speed gate on a hex scenario | L | P1 |
-| 5 | Placeholder sprite pack and missing-ids check; the sprite style on hexes | M | P2 |
-| 6 | Ligne claire on hexes (built: it looks right, and the painted pack draws hexes with it) | L | P2 |
-| 7 | Railroads on hexes, through tile centres like roads (optional; they don't exist yet) | M | P3 |
-
-Not in Beta 4: converting the Americas and the Caribbean (later, one scenario at a time, each with tournaments), the interface redesign, locally generated terrain sprites.
 
 ## Scenarios (content)
 
 Scenario content, built on the 0.9 framework.
 
-Design: [design/scenarios.md](design/scenarios.md) and [design/australia.md](design/australia.md). Comes after the cooperation betas, so Federation can be a peaceful way to win. Australia follows Beta 3 (native nations), which builds the council system and leaves the shapes for its peoples, and Beta 4, so it is built on hexagons from the start (Simon, 11 November 2026).
+Design: [design/scenarios.md](design/scenarios.md) and [design/australia.md](design/australia.md). Comes after the cooperation betas, so Federation can be a peaceful way to win. Australia follows Beta 3 (native nations), which builds the council system and leaves the shapes for its peoples, and Beta 4 (hex maps, shipped), so it is built on hexagons from the start (Simon, 11 November 2026).
 
 | Item | Size | Prio | Status |
 | --- | --- | --- | --- |
 | Convict transport mechanic (Australia; late game for British colonies in the Americas) | M | P2 | idea, agreed |
 | Australia, 1788–1901: map, Aboriginal nations and Country, wool, wheat, gold and whaling, convict colonists, the long sea route, drought, Federation | XL | P1 | idea |
-| Vinland, around 1000: Norse survival from Greenland with scarce resources and a fragile supply line | L | P3 | built in Beta 4 (hex-only, with the Norse; T17 in [design/native-nations.md](design/native-nations.md)), ready for review |
+| Vinland, around 1000: Norse survival from Greenland with scarce resources and a fragile supply line | L | P3 | done in Beta 4 (hex-only, with the Norse; see [SHIPPED.md](SHIPPED.md#beta-4-hex-maps)) |
 | Before the year 1000: native peoples as full nations before any European arrives, which would rebuild many mechanics. A potential scenario, not part of the core game | XL? | P3 | idea; Simon, 11 November 2026 |
 | Specialised councils per scenario: each scenario has its own Founding Fathers counterpart (Australia: Legislative Council and Federation figures; Vinland: the Thing, with saga figures), with effects suited to the scenario and portraits in the same cameo prompt style (see design/scenarios.md, Specialised councils) | M | P1 | moved to Beta 3 (the general council system, T8 in [design/native-nations.md](design/native-nations.md)); the councils' members come with each scenario |
 
@@ -86,7 +64,7 @@ The Australia map (geography preview with the current rules; ships arrive from t
   - Done (Beta 4 step 5): packs that use no hand-drawn graphics for missing sprites. The pack option `fallback: 'placeholder'` draws a plain placeholder (a flat tile colour, a simple silhouette per category, labelled icons) instead of the procedural drawing; the Placeholder pack (no images, over the schematic style, squares and hexes) uses it. A check (`missingIds`) lists which ids a pack is missing for a scenario and grid, run in tests for the shipped packs.
   - Next: packs can also supply sprite versions of the layers that are always procedural today: rivers (pieces per direction and size), coastline ink, fog edges, colony and unit flags, captions and badges.
 - A map editor in the game.
-- Hex maps as a scenario option (Simon's idea, November 2026; planned as Beta 4, see above): a scenario chooses square or hexagon tiles; the Americas stay square. Not a rewrite: most rules go through one grid definition, so the work is mostly in drawing and balance. Roughly XL in all, comparable to 0.9:
+- Hex maps as a scenario option (Simon's idea, November 2026; shipped as Beta 4, see [SHIPPED.md](SHIPPED.md#beta-4-hex-maps)): a scenario chooses square or hexagon tiles; the Americas stay square. Not a rewrite: most rules go through one grid definition, so the work is mostly in drawing and balance. Roughly XL in all, comparable to 0.9:
   1. Grid as an engine abstraction, squares unchanged (M; done in 0.10, see [SHIPPED.md](SHIPPED.md#010-faster-turns-done)).
   2. Hexagon rules and a test scenario on hexes: 6 directions, a colony works 6 tiles instead of 8 (a scenario may grow it to two rings), no diagonal shortcuts, 6 movement keys (M).
   3. The schematic style draws hexagons (clicking, camera, terrain, coasts, rivers and roads through tile centres), so a hex scenario is playable (M).

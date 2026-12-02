@@ -168,6 +168,24 @@ A native people becomes a nation type of its own, played by a person or the comp
 | Land, second round: the Europeans press on the homelands gently (`landSales.pull`), each level's way with land (Combative takes, Competent and Creative lease and offer first), trust grown in peace, a good life counting the sides met in person, a new runner | M | P1 | done (section 19) |
 | Tuning against step 9's targets (48 North-east games, seeds 3000 and 4000) | — | P1 | a people wins in 9 of 48 (19%; target about 1 in 5); every computer people survived (target 3 in 4); confederacy in 5 of 48; no military win (target 1 in 100 or fewer); Europeans still grow (colonists per nation: Competent 30.4, Combative 32.0, Creative 27.2, Naive 12.8) |
 
+## Beta 4: Hex maps
+
+Builds on 0.10 (the grid abstraction) and Beta 3 (councils, arrivals, playing peoples and the North-east map). Released in December 2026. Design: [design/hex-maps.md](design/hex-maps.md) (status: `built`, released; H1–H4, H6–H9, H11 and H17 decided by Simon on 11 November 2026, the rest accepted with the outline; H21, Vinland's content, agreed on 26 November 2026). Steps 1–3, 5 and 6 were built in the cloud on 11 November, step 4 (Vinland) on Simon's Mac on 26 November, then reviewed (27 November) and checked for release (2 December); each step's "Implementation" section and the "Release check" section of the note record what was built and measured.
+
+A scenario can be played on hexagons: pointy-top rows or flat-top columns, chosen by the scenario, with six directions, rivers and roads through tile centres, and a colony work area that a scenario may let grow to two rings. Every built-in style draws hexes. The first hex scenario is Vinland, around 1000: the Norse from Greenland, who must take root or withdraw, beside the peoples of the North-east. The Americas, the Caribbean and the North-east stay square and play exactly as before (bench and golden hashes unchanged, and the 24-game Americas and Caribbean tournaments identical to `main`).
+
+| Item | Size | Prio | Status |
+| --- | --- | --- | --- |
+| Step 0: design note and decisions | S | P1 | done |
+| Step 1: hexagon rules (`HEX_POINTY`, `HEX_FLAT`, cube coordinates inside `grid.ts` only), `Scenario.map.grid`, `map.hex.orientation` and `map.workArea` (rings gated by size or building), the job search on 18 tiles, movement keys per grid (H6), the hidden `hex-test` and `hex-test-flat` scenarios | M–L | P1 | done |
+| Step 2: rivers and roads on hexes: six-bit masks, stored rivers read as hex lines, river and road movement, crossing, braves | M | P1 | done |
+| Step 3: the schematic style on hexes: render-api geometry and one camera in world units, picking, fog, the minimap, the colony screen's hex flower (7 or 19 hexes, the closed ring dimmed with its gate) | M | P1 | done |
+| Step 4: Vinland on hexes: the conversion tool (`scripts/convert-hex-map.ts`), `north-east-hex` and the larger `vinland-atlantic` map, the Norse (`norse`, arriving from Brattahlíð, `NationEntry.departs` and the `thriving` victory), the Thing (18 saga figures), the Beothuk, the Innu, the Mi'kmaq and the Haudenosaunee playable, tournaments and the speed check | L | P1 | done; values drafted for Simon's review (see the roadmap's open items) |
+| Step 5: the placeholder sprite pack (`fallback: 'placeholder'`), the missing-ids check run in tests, the sprite style on hexes | M | P2 | done |
+| Step 6: Ligne claire on hexes, time-boxed | L | P2 | done: it looks right in both orientations, and the painted pack draws hexes through it |
+| Step 7: railroads on hexes | M | P3 | not built (railroads don't exist yet) |
+| Speed (H17): a hex turn at most 25% slower than a square turn on a map of the same size | — | P1 | met: Vinland's rules on `north-east-hex` against the same games on the square North-east map, 6 games of 202 turns, 6 rounds: hex/square 1.08 (median); `hex-test` against the Americas' generated maps, see the note |
+
 ## Scenarios (content)
 
 Done outside a numbered release:

@@ -1,6 +1,6 @@
 # Design note: Hex maps (Beta 4)
 
-Status: **steps 1 to 6 built** (see "Implementation (step 1)", "Implementation (steps 2 and 3)", "Implementation (step 4)", "Implementation (step 5)" and "Implementation (step 6)" at the end); **design, decisions made** (11 and 26 November 2026): H1–H4, H6–H9, H11, H17 and H21 are decided; ready for Simon's review before opening the Beta 4 PR. Simon agreed the outline of Beta 4 on 11 November 2026 ([ROADMAP.md](../ROADMAP.md#beta-4-hex-maps)): Vinland is hex-only; Australia is built on hexes after Beta 4; no map editor unless it helps make the maps; no locally generated terrain sprites, a placeholder sprite pack instead; Ligne claire is tried on hexes. On the same day he decided four of this note's questions: the scenario chooses the hexes' orientation (H1), rivers run through tile centres (H3), movement keys follow what players of Civilization-like games expect (H6), and a colony's work area may grow to two rings, gated by scenario data, with today's single ring the default (H7). The rest is proposed. The note builds on the 0.10 grid work (`packages/engine/src/grid.ts`; [SHIPPED.md](../SHIPPED.md#010-faster-turns-done); [SCENARIOS.md](../SCENARIOS.md#the-map-grid)) and on Beta 3, [native-nations.md](native-nations.md), whose North-east map (T19) becomes Vinland's map and whose Norse proposal (T17) is built here.
+Status: **built and released in Beta 4** (steps 1 to 6; step 7, railroads, waits for railroads): see the "Implementation" sections and "Release check (2 December 2026)" at the end, which lists what is left for Simon. **Decisions made** (11 and 26 November 2026): H1–H4, H6–H9, H11, H17 and H21 decided by Simon, the rest accepted with the outline. Simon agreed the outline of Beta 4 on 11 November 2026 ([ROADMAP.md](../ROADMAP.md#beta-4-hex-maps)): Vinland is hex-only; Australia is built on hexes after Beta 4; no map editor unless it helps make the maps; no locally generated terrain sprites, a placeholder sprite pack instead; Ligne claire is tried on hexes. On the same day he decided four of this note's questions: the scenario chooses the hexes' orientation (H1), rivers run through tile centres (H3), movement keys follow what players of Civilization-like games expect (H6), and a colony's work area may grow to two rings, gated by scenario data, with today's single ring the default (H7). The rest is proposed. The note builds on the 0.10 grid work (`packages/engine/src/grid.ts`; [SHIPPED.md](../SHIPPED.md#010-faster-turns-done); [SCENARIOS.md](../SCENARIOS.md#the-map-grid)) and on Beta 3, [native-nations.md](native-nations.md), whose North-east map (T19) becomes Vinland's map and whose Norse proposal (T17) is built here.
 
 ## 1. Goal
 
@@ -358,3 +358,45 @@ Built on `claude/beta4-hex-maps` (after merging `origin/main` with Beta 3 and sp
 **Open for Simon:**
 - Review `docs/research/vinland.md`, the 18 Thing members and their effects, and the thriving/departure balance (currently ~33–42% AI thrive rate).
 - Preview Vinland (`north-east-hex` and `vinland-atlantic`) in the browser and review the open visual items from steps 1–6 (coast corner rounding, default hex style, placeholder style visibility in menu) before opening the Beta 4 PR.
+
+## Release check (2 December 2026)
+
+Done in a cloud container on `claude/beta4-release` (the review branch `gemini/beta4-hex-maps-review` merged with `main`), before the Beta 4 pull request. Step 4 and its review were written by other agents on Simon's Mac (step 4 by Antigravity, the review commit d4747c0 by Gemini); a separate review of them is in the pull request.
+
+**Squares unchanged.** `npm run bench -- --verify` and `--verify --scenario caribbean`: "same" for all eight games; golden tests unchanged; no hashes re-recorded. The 24-game Americas tournament (`--games 24 --turns 609 --play-on --events --seed 1000 --json`) and the same in the Caribbean, run on `main` and on this branch: every value identical, no new fields, the 24 game lines identical.
+
+**Checks.** `npx tsc -b` clean; `npm test` green; `npm run build` and `npm run build:single` build. With `CC_INDEX_CHECKS=1 CC_AI_CHECKS=1`: `hex-test` (24 games, 609 turns, play-on, events) and Vinland (24 games on each map, and with all four peoples) identical to the runs without. The `hex-test` tournament is identical to step 1's table above.
+
+**Speed (H17), measured as specified.** Vinland's rules, nations, peoples and seeds on the North-east map twice: `north-east-hex` (pointy hexes, two rings) and Beta 3's square `north-east` (the same 84 × 74 rows), the departure check off so every game plays all 202 turns; six games a round, six rounds alternating: **hex/square 1.08** (median; 5.73 s against 5.32 s; rounds from 1.00 to 1.25 on a noisy container). The hex games end with 163 colonies and towns against 152. Within the 25% target. Step 4's Mac figure for "Vinland full game, 0.2 s" was a one-nation game left almost empty by the departure, not a like-for-like measure. Square timings: no slowdown beyond this container's noise (the 24-game Americas tournament 35.1 s on `main`, 35.6 s here; the Caribbean's 6.7 s and 6.9 s; `bench` head starts alternated six times each, medians within 7% and ranges overlapping).
+
+**Fixed in the release pass** (each its own commit):
+- Claimed land and the Land overlay (Beta 3's `render-api/land.ts`) were drawn as squares over the hexes; they now follow the hex outline. Squares draw as before.
+- Departures (`departures.ts`): a withdrawing nation is finished by `finishNation` (not a copy), its treaties lapse, the history records it, and both messages name it alike. Thriving's self-sufficiency is "positive" net food and lumber as H21 agreed (it was "non-negative"), and the winter stores that count instead are scenario data (`ThrivingCriteria.winterStores`).
+- One rule for which peoples live on a map (`playablePeoplesForMap`, regions with settlements), used by setup and the New game screen; setup's refusal names the people.
+- The tournament runs Vinland with its defaults (one level for a one-nation scenario, the peoples living on the map); the README's examples work.
+- The colony screen's message for a click on the colony's own tile; the UI test renamed for what it tests; the full-game Vinland test checks how the game ended instead of passing for any ending; the conversion tool's report numbered as its header says; H21's agreed text restored, with what building changed as notes under it.
+
+**Vinland now** (12 games on each map, the Norse Creative, the Beothuk, the Innu and the Mi'kmaq playing, `--events`, seed 1000): the Norse take root in 4 of 12 on `north-east-hex` and 2 of 12 on `vinland-atlantic` (step 4 reported 5 and 4 before the review's and this pass's changes). When they withdraw, the peoples win at once by "military" (8 and 10 games), around 1036–1050; see below.
+
+**Browser pass** (Chromium, Playwright, device scale 2): the Americas, the Caribbean, the North-east, Vinland, `hex-test` and `hex-test-flat`, each in the schematic, Ligne claire, Ligne claire (painted) and Placeholder styles, with a head start, a close-up, roads and rivers, the movement keys (the two missing directions do nothing on hexes; a diagonal moves one tile), the colony screen (19-hex flower with ring 2 dimmed until size 5), two ends of turn, and save and load (state identical): no page errors. Vinland as the Beothuk with the Land overlay. The painted pack's images are served from the site and could not be fetched here, so it drew its procedural fallback.
+
+**Left for Simon** (nothing here blocks the release unless he says so):
+- **A Norse withdrawal counts as "every European defeated":** the peoples win by military at once and most Vinland games end around 1036–1050. Alternatives: skip a departed nation in `europeansDefeated` so the game runs to 1100, or a victory kind of its own for a withdrawal.
+- **A departed nation keeps its frozen score** and can still win "time" or prosperity at 1100 (in games without peoples it always does).
+- **Bjarni Grímólfsson's effect** changed in review from one more ship move (which duplicated Bjarni Herjólfsson and the Norse bonus) to a free caravel; history remembers him for losing his ship.
+- **Whether a people the Norse hold a treaty with counts as met** for thriving's "not at war with all met peoples" (today: only once contact is recorded).
+- **The Norse against H21 item 3:** their bonus makes the sea lane shorter (one more ship move), and no rule makes colonists scarcer.
+- **Vinland's catalogue:** the Americas' units, goods, buildings, rumours and immigrants (caravels, muskets and soldiers, tobacco, sugar, cotton and rum, the Fountain of Youth, petty criminals), and no events of its own.
+- **Bench hashes for Vinland** (SCENARIOS.md asks for them), to be recorded once the two questions above are settled.
+- Do Norse colonies in Greenland (on `vinland-atlantic`) count as thriving "in Vinland"? Is the Haudenosaunee being unplayable on `vinland-atlantic` acceptable?
+- From steps 1–6: when ring 2 opens; the placeholder style in the menu for every game; the painted pack on hexes; the rounding of coast corners; the default style for hex games; checking the H6 keys against Civilization and Freeciv; overlapping yield badges on the colony tile.
+
+**How Beta 4 was built** (the rules of the handover that guided steps 4 and the review, kept here now that `HANDOVER-BETA4.md` is gone):
+- Squares stay bit-identical: each commit passes `npx tsc -b`, `npm test`, `bench --verify` for the Americas and the Caribbean, and the golden tests; larger engine changes also compare the 24-game tournament against the base, with and without `CC_INDEX_CHECKS=1 CC_AI_CHECKS=1`.
+- A commit that changes outcomes on purpose is labelled `[outcomes]` and re-records the hashes.
+- State is a plain JSON tree; indexes are written only through `setUnitLoc`, `addUnit`, `removeUnit` and `setUnitOwner`; lists are read through `colonyList(s)` and `unitList(s)`.
+- Nothing goes into `main` without Simon, the release pull request only when he asks, and `npm run release` only in it.
+- Each step is written up in an "Implementation" section with what was built, the choices made, "Open for Simon" and the measurements; browser checks with Playwright and no page errors.
+- Art: at most three OpenAI images a day; prefer the placeholder pack and Ligne claire.
+- Big design calls and anything needing a major rewrite go to Simon first.
+
