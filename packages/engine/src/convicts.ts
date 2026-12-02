@@ -30,7 +30,7 @@ import { calendarOf, mechanicsOf, nationOf, term, Term, yearOf, yearValue } from
 import type { ConvictPolicy, ConvictRules, ConvictTransport } from './scenarios/types.js';
 import { colonyWorkers, createUnit, message, player } from './queries.js';
 import { fail } from './errors.js';
-import { sonsOfLiberty } from './production.js';
+import { colonyReport, sonsOfLiberty } from './production.js';
 import { systemsOf } from './playerkind.js';
 import { track } from './telemetry.js';
 import { UNIT_TYPES } from './rules/units.js';
@@ -153,6 +153,25 @@ function serveSentences(s: GameState, rules: ConvictRules, at: number): void {
   }
 }
 
+/**
+ * Where a nation's transport lands: the colony with the most food to spare this turn, the oldest
+ * first among equals (with one colony, its first). Landing every convict in the first colony starved
+ * them there in the computer games (australia.md, Implementation (step 5)).
+ */
+export function landingColony(s: GameState, nation: PlayerId): Colony | undefined {
+  let best: Colony | undefined;
+  let spare = -Infinity;
+  for (const c of colonyList(s)) {
+    if (c.owner !== nation) continue;
+    const food = colonyReport(s, c).net.food;
+    if (food > spare) {
+      best = c;
+      spare = food;
+    }
+  }
+  return best;
+}
+
 /** The year's transport to one nation: its convicts on the docks of its first colony. */
 function landTransport(s: GameState, rules: ConvictRules, p: Player, year: number): void {
   const t = transportOf(rules, p.id)!;
@@ -161,7 +180,7 @@ function landTransport(s: GameState, rules: ConvictRules, p: Player, year: numbe
   const n = Math.floor(owed);
   book.owed = owed - n;
   if (n <= 0) return;
-  const colony = colonyList(s).find((c) => c.owner === p.id);
+  const colony = landingColony(s, p.id);
   if (!colony) return;
   for (let i = 0; i < n; i++) {
     const u = createUnit(s, p.id, 'convict', { kind: 'map', x: colony.x, y: colony.y });
@@ -290,6 +309,7 @@ export function runConvictAi(s: GameState, p: Player): void {
     colonies++;
     people += colonyWorkers(s, c).length;
   }
-  const short = colonies > 0 && people / colonies < policy.askBelow;
+  // Short of labour, and with food to feed more: a transport's convicts would otherwise starve.
+  const short = colonies > 0 && people / colonies < policy.askBelow && (landingColony(s, p.id) ? colonyReport(s, landingColony(s, p.id)!).net.food > 0 : false);
   if (short !== !!p.convicts?.asked) askForConvicts(s, p.id, short);
 }

@@ -1,6 +1,6 @@
 # Design note: Australia, 1788–1901
 
-Status: **decided** (19 November 2026): Simon agreed every recommendation in section 6 (A1–A23 as recommended); consultation waits until the scenario is being readied for release. Nothing is built. This note replaces the short idea note and keeps its decisions (section 2). It is the next scenario after Beta 4, built **on hexes from the start** (Simon, 11 November 2026). It builds on the [scenario framework](scenario-framework.md) and [scenarios.md](scenarios.md), on Beta 1, [cooperation.md](cooperation.md) (alliances, companies, concord, confederation), on Beta 2, [native-partners.md](native-partners.md) (treaties with peoples), on Beta 3, [native-nations.md](native-nations.md) (peoples as players, councils, arrivals, land health, hard years, the land deal, the peoples' victories) and on Beta 4, `docs/design/hex-maps.md` (hex grids, work rings as scenario data, stored maps on hexes; on the branch `claude/beta4-hex-maps` until Beta 4 is merged). **The history behind it** (the peoples and their Country, the colonies, convicts, the economy, droughts and fires, the council members, the events and the sources, with the items still to be checked and where community consultation is needed) is in its own file for Simon's review: [research/australia.md](../research/australia.md). This note keeps the game's decisions and numbers.
+Status: **decided** (19 November 2026): Simon agreed every recommendation in section 6 (A1–A23 as recommended); consultation waits until the scenario is being readied for release. Step 5 (convict transport) is built: see "Implementation (step 5)" at the end. This note replaces the short idea note and keeps its decisions (section 2). It is the next scenario after Beta 4, built **on hexes from the start** (Simon, 11 November 2026). It builds on the [scenario framework](scenario-framework.md) and [scenarios.md](scenarios.md), on Beta 1, [cooperation.md](cooperation.md) (alliances, companies, concord, confederation), on Beta 2, [native-partners.md](native-partners.md) (treaties with peoples), on Beta 3, [native-nations.md](native-nations.md) (peoples as players, councils, arrivals, land health, hard years, the land deal, the peoples' victories) and on Beta 4, `docs/design/hex-maps.md` (hex grids, work rings as scenario data, stored maps on hexes; on the branch `claude/beta4-hex-maps` until Beta 4 is merged). **The history behind it** (the peoples and their Country, the colonies, convicts, the economy, droughts and fires, the council members, the events and the sources, with the items still to be checked and where community consultation is needed) is in its own file for Simon's review: [research/australia.md](../research/australia.md). This note keeps the game's decisions and numbers.
 
 ## Care with the subject
 
@@ -261,3 +261,63 @@ Few, each with a recommendation. The rest of section 4 stands as recommended unl
 7. **A19: Phillip and Macquarie in the Legislative Council**, with their records stated in the research, and Aboriginal leaders only in the peoples' council? *Recommended: yes, pending the consultation in question 4; and leave Thomas Mitchell out if his party's killings at Mount Dispersion (1836) are confirmed (research section 12), giving his scouting effect to Sturt or the explorers' plural member.*
 
 **Simon's answers (19 November 2026):** yes to all seven recommendations. Consultation (question 4) waits until the scenario is being readied for release: the drafted names, Country and council members stay marked for review until then, and the scenario stays `hidden` until it is done.
+
+## Implementation (step 5): convict transport
+
+Built on `claude/australia-step5` (2 December 2026), on the decisions of A11 and section 5's step 5. Australia's map needs Beta 4, so the rules are carried by the Americas' option and a hidden test scenario on the square grid.
+
+### What was built
+
+- **The switch and its data:** `mechanics.convicts` (`ConvictRules`, `scenarios/types.ts`; defaults `CONVICTS` in `rules/convicts.ts`): `transports` per nation (`{ from, to, perYear }`), `ticketYears` (4), `freeYears` (4), `liberty` (0.05 a convict), `libertyCap` (0.5), `petitionLiberty` (30%), `petitionCrosses` (+25%), `askMul` (2), `ai` (policy by level, default `CONVICT_AI`), and `option` (on only with the New game option `GameConfig.convicts`). The engine is `convicts.ts`; `processConvicts` runs once a round in `turn.ts`, after epidemics, on the last round of each year. Nothing in it draws random numbers.
+- **Two catalogue units** (`rules/units.ts`, `special`, a new `sentence` field): the **Convict** (skill −2: a criminal's rate in fields and buildings, no bells in the town hall, never an expert: natives refuse to teach one and a win in battle does not promote one) and the **Ticket-of-Leave Holder** (skill −1, as a servant; natives will not teach one either, as it still serves a sentence). `Unit.servedSince` holds the turn its present term began.
+- **Transports:** each year of a nation's transportation its convicts (fractions carried over in `Player.convicts.owed`) land free on the docks of one of its colonies (choice 1); none while it has no colony, after its petition, or after it declares independence. `Player.convicts` (`ConvictBook`) counts landed, tickets and freedoms by years, and holds `asked` and `ended`.
+- **Sentences:** convict → ticket of leave after `ticketYears`, → free after `freeYears` more; `freeYears` 0 goes straight to freedom (the Americas). Schooling still promotes (convict → holder → free colonist; straight to free where there is no ticket of leave) and restarts the term. A council member can shorten both with the new hook `convictYears` (for Macquarie, step 10).
+- **Liberty:** each convict at work in a colony cuts the bells added to its Sons of Liberty by 5%, to at most half. The Congress still counts every bell (`p.bells`, `fatherBells`), so Founding Fathers are not slowed; only the colony's liberty (and so independence) is.
+- **Asking and the petition:** commands `askConvicts { on }` (transports carry twice as many while asking; can be withdrawn) and `petitionConvicts` (once the nation's liberty, `libertyShare`, the same sum as `rebelShare`, reaches 30%: granted at once, transports stop for good, crosses +25%).
+- **Computer players** (`runConvictAi`, called from `ai/index.ts` only when the game has convicts): Naive takes what comes and never petitions; Competent asks while its colonies average fewer than 5 colonists and petitions at 40%; Combative always asks and petitions at 60%; Creative never asks and petitions as soon as it may. Every level asks only while the landing colony has food to spare.
+- **The Americas' option** (A11, agreed): `AMERICAS.mechanics.convicts` with `option: true`: England, 1718–1775, one convict every second year, seven years' service and then free (research section 7). Off by default; the game code carries it as flag 8 only when on, so other codes are unchanged.
+- **The hidden test scenario** `test-convicts` (`scenarios/test-convicts.ts`): the Americas with Australia's rules for every nation, one convict a year from 1600 to 1775.
+- **The web game:** a "Convict transport" option on the New game screen (only where the scenario offers it: the Americas, not the Caribbean); a "Convict transport" card in Foreign affairs, beside Independence (the years and rate, landed, serving, freed, the liberty bar, "Ask for more convicts" / "Stop asking for convicts", "Petition to end transportation" with a confirmation); the unit card and the colony screen's hint show a serving unit's years ("Ticket of leave in 3 years.", "Free in 4 years."); the colony header shows the cut ("Sons of Liberty 40% (convicts: liberty −15%)"); messages for each transport, tickets of leave, freedoms and the petition.
+- **Tournaments:** `--convicts` (the Americas' option) and `--scenario test-convicts`; entries carry `convicts`, and the run prints a convicts' table by level (`formatConvicts`).
+- **Tests:** `test/convicts.test.ts` (13): off by default; the New game option; the Americas' landing, years and freedom; the game code; independence ends transports; the test scenario's rate and asking, the landing colony, ticket and freedom by years, no bells and the liberty cut, schooling and natives, the petition, computer policy; a four-level game to 1700, saved and reloaded at 1660, ends identical. They pass also with `CC_INDEX_CHECKS=1 CC_AI_CHECKS=1`; the conformance tests run on `test-convicts` too.
+
+### Choices made while building (for Simon)
+
+1. **Where transports land.** A11 says "the docks of its first colony". In the first test tournaments that starved the convicts: in one game 290 of about 650 convicts died of hunger, because the computer players run small food deficits and the newest colonist is the one who starves. Transports now land at the colony with the most food to spare this turn (the oldest among equals; with one colony, the first). Freed by their years rose from about 30% to 60–75% of those landed, but convicts are still the colonists most often starved in computer games (open question 1).
+2. **The Americas have no ticket of leave** (`freeYears` 0): seven years and free, as the research describes service in Maryland and Virginia. Schooling frees an Americas convict outright.
+3. **The Congress counts every bell;** only the colony's liberty is cut. Founding Fathers are unchanged by convicts.
+4. **The petition is granted at once** (no waiting years, as self-government will have) and cannot be undone. Asking can be withdrawn.
+5. **No arms limit:** a convict may be armed (the many arming paths, Revere's and the computer's among them, made a ban risky); it is just never promoted (open question 4).
+6. **The petition is measured by the nation's liberty** (rebels across its colonies, as for independence), not one colony's: the note says "a colony", but the petition is the nation's.
+7. **`test-convicts` is registered in the engine** (hidden), unlike Beta 3's test scenarios registered in test files, so the web game can open it from a game code for the browser check and the tournament can play it.
+
+### Measurements
+
+All 24-game tournaments, `--turns 609 --play-on --events --seed 1000`.
+
+**The option off:** `npm run bench -- --verify` and `--verify --scenario caribbean` "same" for all eight games; golden tests unchanged; the 24-game Americas tournament's JSON and game lines identical to the base (only the bundle's size and time differ). `npx tsc -b` clean; `npm test` 82 files passing.
+
+**The Americas with the option on** (`--convicts`): England is the only nation transported to, and this rotation seats England at Naive in every game it plays, so only Naive nations receive convicts: 14.5 landed per Naive nation (about 29 per English game), 10.5 freed by their years, no petition (Naive never petitions). Scores move within the noise of the games' different courses (Naive 268.7 → 275.7, Competent 493.3 → 489.6, Combative 616 → 638.5, Creative 455.3 → 434.1; declarations 14/14/16 → 14/14/18). As A11 intends, the late, small version barely touches the Americas. A run with other levels on England (`--levels` in another order) would measure their policies here.
+
+**The test scenario** (`--scenario test-convicts`, every nation one convict a year 1600–1775), against the Americas with the option off:
+
+| Level | Landed | Freed by years | Petitioned (of 24) | Year (mean) | Colonists (off → on) | Score (off → on) | Declared (off → on) | Turn declared (off → on) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Naive | 176 | 88.9 | 0 | – | 85.4 → 118.3 | 268.7 → 330.4 | 0 → 0 | – |
+| Competent | 92.9 | 68.5 | 24 | 1688 | 87.9 → 111.8 | 493.3 → 565.3 | 14 → 14 | 398 → 436 |
+| Combative | 322.3 | 179.8 | 17 | 1758 | 118.4 → 192.4 | 616 → 805.7 | 14 → 7 | 411 → 501 |
+| Creative | 63.6 | 48.4 | 24 | 1661 | 68.9 → 91.1 | 455.3 → 492.5 | 16 → 13 | 385 → 444 |
+
+Convicts add colonists at every level, most to the level that asks (Combative), and they delay independence: declarations come 40–90 turns later and Combative declares half as often, as the liberty cut intends. The liberty score still rises (bigger colonies ring more bells). Combative wins 17 of 24 games (12 with convicts off): free labour favours the level that takes the most. Creative petitions as soon as it may, sometimes before its transports begin.
+
+### Open questions for Simon
+
+1. **Starvation:** even landing where food is spare, about a third of the convicts landed in a computer game die of hunger (the computer players let colonies run short, and the newest colonist starves). Should the engine choose the starving colonist differently (the least skilled, or not the newest), or should the computer players stop placing arrivals where food runs short? Both touch code Beta 4 retunes (the job search), so I left them.
+2. **A21's convict target** ("at least 70% of those landed before 1840 free by 1860") is not met on the test map: 51% (Naive) to 76% (Creative) of all those landed are freed by their years (schooling not counted). To be measured on Australia's map with its own rates, after question 1.
+3. **Combative's advantage** with free labour (17 wins of 24 in the test scenario): balance on Australia's map, perhaps by asking only while short of labour, as Competent does.
+4. **Arms:** should convicts be barred from soldier and dragoon roles (historically they were not soldiers)? It needs a check in every arming path, the computer's included.
+5. **Asking before transportation begins** (Western Australia asked in 1849, transports began 1850): a nation can ask only within its listed years, which already include Western Australia's. Should asking start transportation for a colony with none listed?
+
+### Files Beta 4 also touches
+
+`packages/engine/src/ai/advanced.ts` (one condition: a serving unit does not go to learn from natives), `colony.ts` (liberty, crosses, schooling), `combat.ts` (no promotion), `index.ts`, `scenarios/index.ts` (registration), `scenarios/types.ts`, `turn.ts`, `types.ts`; the web game's `ui/colony.ts`, `ui/newgame.ts`, `ui/sidebar.ts`. All are small additions; none is in the grid, drawing, movement or the job search.

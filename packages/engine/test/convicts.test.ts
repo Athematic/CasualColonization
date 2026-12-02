@@ -14,6 +14,10 @@ import {
   convictRules,
   createGame,
   createUnit,
+  decodeGameCode,
+  encodeGameCode,
+  landingColony,
+  settingsFromConfig,
   foundColony,
   learnSkill,
   libertyCut,
@@ -100,6 +104,14 @@ describe('convict transport: the Americas option', () => {
     expect(player(s, 'france').convicts).toBeUndefined();
   });
 
+  it('a game code carries the option, and codes without it are as before', () => {
+    const on = settingsFromConfig({ ...BASE, convicts: true });
+    expect(decodeGameCode(encodeGameCode(on))).toMatchObject({ ok: true, settings: { convicts: true } });
+    const off = encodeGameCode(settingsFromConfig(BASE));
+    expect(off).toBe(encodeGameCode({ ...settingsFromConfig(BASE) }));
+    expect((decodeGameCode(off) as { settings: object }).settings).not.toHaveProperty('convicts');
+  });
+
   it('ends with the War of Independence: no transports after a declaration', () => {
     const { s, p } = game({ convicts: true }, 1730);
     p.independence = 'declared';
@@ -125,6 +137,17 @@ describe('convict transport: the rules (test scenario)', () => {
     expect(p.convicts!.asked).toBe(true);
     playTo(s, 1625);
     expect(p.convicts!.landed).toBe(7);
+  });
+
+  it('a transport lands at the colony with the most food to spare', () => {
+    const { s, colony } = at(1620);
+    const second = unit(s, 'freeColonist', colony.x + 3, colony.y);
+    foundColony(s, second.id);
+    const other = colonyList(s).find((c) => c.id !== colony.id)!;
+    other.buildings.docks = 0;
+    expect([colony.id, other.id]).toContain(landingColony(s, 'england')!.id);
+    for (let i = 0; i < 2; i++) assignJob(s, unit(s, 'freeColonist', colony.x, colony.y).id, colony.id, { kind: 'building', building: 'carpenter' });
+    expect(landingColony(s, 'england')!.id).toBe(other.id);
   });
 
   it('serves four years to a ticket of leave and four more to freedom', () => {
