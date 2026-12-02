@@ -596,10 +596,10 @@ export class DiplomacyScreen implements Screen {
       : me.independence !== 'none'
         ? 'Transportation ended with your declaration of independence.'
         : year < t.from
-          ? `${Term(s, 'crown')} will transport convicts to your first colony from ${t.from} to ${t.to}.`
+          ? `${Term(s, 'crown')} will transport convicts to your colonies from ${t.from} to ${t.to}.`
           : year > t.to
             ? `Transportation to your colonies ended in ${t.to}.`
-            : `${Term(s, 'crown')} transports convicts to your first colony until ${t.to}: ${rateText(t.perYear * (book?.asked ? rules.askMul : 1))}${book?.asked ? ', as you asked for more' : ''}.`;
+            : `${Term(s, 'crown')} transports convicts to your colonies until ${t.to}: ${rateText(t.perYear * (book?.asked ? rules.askMul : 1))}${book?.asked ? ', as you asked for more' : ''}.`;
     const terms = rules.freeYears > 0
       ? `A convict serves ${rules.ticketYears} years for a ticket of leave, then ${rules.freeYears} more to be free.`
       : `A convict serves ${rules.ticketYears} years, then is free.`;

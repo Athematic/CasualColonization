@@ -303,17 +303,17 @@ All 24-game tournaments, `--turns 609 --play-on --events --seed 1000`.
 
 | Level | Landed | Freed by years | Petitioned (of 24) | Year (mean) | Colonists (off → on) | Score (off → on) | Declared (off → on) | Turn declared (off → on) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Naive | 176 | 88.9 | 0 | – | 85.4 → 118.3 | 268.7 → 330.4 | 0 → 0 | – |
-| Competent | 92.9 | 68.5 | 24 | 1688 | 87.9 → 111.8 | 493.3 → 565.3 | 14 → 14 | 398 → 436 |
-| Combative | 322.3 | 179.8 | 17 | 1758 | 118.4 → 192.4 | 616 → 805.7 | 14 → 7 | 411 → 501 |
-| Creative | 63.6 | 48.4 | 24 | 1661 | 68.9 → 91.1 | 455.3 → 492.5 | 16 → 13 | 385 → 444 |
+| Naive | 176 | 88.1 | 0 | – | 85.4 → 117 | 268.7 → 326.4 | 0 → 0 | – |
+| Competent | 93.2 | 68.9 | 24 | 1688 | 87.9 → 117.8 | 493.3 → 582.8 | 14 → 13 | 398 → 431 |
+| Combative | 322.3 | 181.2 | 16 | 1757 | 118.4 → 189.5 | 616 → 803.8 | 14 → 8 | 411 → 492 |
+| Creative | 67.9 | 50.6 | 24 | 1667 | 68.9 → 91.7 | 455.3 → 494.4 | 16 → 13 | 385 → 444 |
 
-Convicts add colonists at every level, most to the level that asks (Combative), and they delay independence: declarations come 40–90 turns later and Combative declares half as often, as the liberty cut intends. The liberty score still rises (bigger colonies ring more bells). Combative wins 17 of 24 games (12 with convicts off): free labour favours the level that takes the most. Creative petitions as soon as it may, sometimes before its transports begin.
+Convicts add colonists at every level, most to the level that asks (Combative), and they delay independence: declarations come 30–80 turns later and Combative declares little more than half as often, as the liberty cut intends. The liberty score still rises (bigger colonies ring more bells). Combative wins 17 of 24 games (12 with convicts off): free labour favours the level that takes the most. Creative petitions as soon as it may (never before its first transport: a petition before then is refused, which the browser check found when a computer head start ended England's transportation in the 1650s).
 
 ### Open questions for Simon
 
 1. **Starvation:** even landing where food is spare, about a third of the convicts landed in a computer game die of hunger (the computer players let colonies run short, and the newest colonist starves). Should the engine choose the starving colonist differently (the least skilled, or not the newest), or should the computer players stop placing arrivals where food runs short? Both touch code Beta 4 retunes (the job search), so I left them.
-2. **A21's convict target** ("at least 70% of those landed before 1840 free by 1860") is not met on the test map: 51% (Naive) to 76% (Creative) of all those landed are freed by their years (schooling not counted). To be measured on Australia's map with its own rates, after question 1.
+2. **A21's convict target** ("at least 70% of those landed before 1840 free by 1860") is not met on the test map: 50% (Naive) to 75% (Creative) of all those landed are freed by their years (schooling not counted). To be measured on Australia's map with its own rates, after question 1.
 3. **Combative's advantage** with free labour (17 wins of 24 in the test scenario): balance on Australia's map, perhaps by asking only while short of labour, as Competent does.
 4. **Arms:** should convicts be barred from soldier and dragoon roles (historically they were not soldiers)? It needs a check in every arming path, the computer's included.
 5. **Asking before transportation begins** (Western Australia asked in 1849, transports began 1850): a nation can ask only within its listed years, which already include Western Australia's. Should asking start transportation for a colony with none listed?
