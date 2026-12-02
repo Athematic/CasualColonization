@@ -264,6 +264,9 @@ export function cannotPetition(s: GameState, nation: PlayerId): string | null {
   const p = player(s, nation);
   if (!transportOf(rules, nation)) return `${Term(s, 'crown')} transports no convicts to ${nationOf(s, nation).name}'s colonies.`;
   if (!transportationAhead(s, p)) return 'Transportation to your colonies has ended.';
+  // Nothing to petition against before the first transport.
+  const from = transportOf(rules, nation)!.from;
+  if (yearOf(s.turn, calendarOf(s)).year < from) return `Transportation to your colonies begins in ${from}.`;
   const share = libertyShare(s, nation);
   if (share < rules.petitionLiberty) return `Only ${share}% of colonists support liberty; a petition needs ${rules.petitionLiberty}%.`;
   return null;

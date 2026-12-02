@@ -295,7 +295,7 @@ Built on `claude/australia-step5` (2 December 2026), on the decisions of A11 and
 
 All 24-game tournaments, `--turns 609 --play-on --events --seed 1000`.
 
-**The option off:** `npm run bench -- --verify` and `--verify --scenario caribbean` "same" for all eight games; golden tests unchanged; the 24-game Americas tournament's JSON and game lines identical to the base (only the bundle's size and time differ). `npx tsc -b` clean; `npm test` 82 files passing.
+**The option off:** `npm run bench -- --verify` and `--verify --scenario caribbean` "same" for all eight games; golden tests unchanged; the 24-game Americas tournament's JSON and game lines identical to the base (only the bundle's size and time differ). `npx tsc -b` clean; `npm test` 80 files, 965 tests passing (1 skipped, as before).
 
 **The Americas with the option on** (`--convicts`): England is the only nation transported to, and this rotation seats England at Naive in every game it plays, so only Naive nations receive convicts: 14.5 landed per Naive nation (about 29 per English game), 10.5 freed by their years, no petition (Naive never petitions). Scores move within the noise of the games' different courses (Naive 268.7 → 275.7, Competent 493.3 → 489.6, Combative 616 → 638.5, Creative 455.3 → 434.1; declarations 14/14/16 → 14/14/18). As A11 intends, the late, small version barely touches the Americas. A run with other levels on England (`--levels` in another order) would measure their policies here.
 

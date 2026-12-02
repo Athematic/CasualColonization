@@ -112,6 +112,14 @@ describe('convict transport: the Americas option', () => {
     expect((decodeGameCode(off) as { settings: object }).settings).not.toHaveProperty('convicts');
   });
 
+  it('no petition before the first transport', () => {
+    const { s, colony } = game({ convicts: true }, 1710);
+    colony.liberty = 200 * colonyWorkers(s, colony).length;
+    expect(cannotPetition(s, 'england')).toMatch(/begins in 1718/);
+    s.turn = turnOfYear(1718);
+    expect(cannotPetition(s, 'england')).toBeNull();
+  });
+
   it('ends with the War of Independence: no transports after a declaration', () => {
     const { s, p } = game({ convicts: true }, 1730);
     p.independence = 'declared';
