@@ -28,7 +28,7 @@ import type { Calendar } from './calendar.js';
 import type { ContinuityParams, NationEntry, PeopleOverride, PlayablePeople, Scenario } from './types.js';
 
 /**
- * Two turns a year (Summer and Winter) from 1000 to 1100: 201 turns, matching the Caribbean's pace.
+ * Two turns a year (Summer and Winter) from 1000 to 1100: 202 turns (0–201, `lastTurn` 201), matching the Caribbean's pace.
  * Head starts jump to 1020 (on the eve of L'Anse aux Meadows' AD 1021 woodcutting date) or 1050.
  */
 export const VINLAND_CALENDAR: Calendar = {
