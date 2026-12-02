@@ -85,12 +85,14 @@ Australia (1788–1901, on hexagons) is planned and shown on the New game screen
 
 **Choosing one.** The New game screen has a *Scenario* select. Changing it resets the nations, the map, the size and the start year to what the scenario offers. The *Rivals* select chooses the nations that were there (when the scenario has them) or alternative history. Game codes and share links carry the scenario.
 
-**Tools.** `--scenario <id>` (`americas`, `caribbean`, `north-east` or `vinland`) works for `npm run tournament`, the arena and `npm run bench`. Give a tournament the scenario's length with `--turns` (609 for the Americas, 202 for the Caribbean, 851 for the North-east, 202 for Vinland; where playing peoples exist, `--peoples` chooses them). `--rivals real` (or `alternative`) picks the nation set. `--play-on` (tournament) lets the computer players go on after a War of Independence, so every nation is measured to the end year; a nation that has fought its war keeps the score it had then.
+**Tools.** `--scenario <id>` (`americas`, `caribbean`, `north-east` or `vinland`) works for `npm run tournament`, the arena and `npm run bench`. Give a tournament the scenario's length with `--turns` (609 for the Americas, 202 for the Caribbean, 851 for the North-east, 202 for Vinland; where playing peoples exist, `--peoples` chooses them, by default those living on the map). Vinland has one nation, so without `--levels` its tournament plays Creative. `--rivals real` (or `alternative`) picks the nation set. `--play-on` (tournament) lets the computer players go on after a War of Independence, so every nation is measured to the end year; a nation that has fought its war keeps the score it had then.
 
 ```sh
 npm run tournament -- --scenario caribbean --games 6 --turns 202 --events
 npm run tournament -- --rivals real --play-on
 npm run tournament -- --scenario north-east --games 8 --turns 851 --play-on --events
+npm run tournament -- --scenario vinland --games 12 --turns 202 --events
+npm run tournament -- --scenario vinland --map vinland-atlantic --levels competent --games 12 --turns 202
 npm run bench -- --verify --scenario caribbean
 ```
 

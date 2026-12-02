@@ -1,4 +1,6 @@
 // Plays computer-only games and compares AI levels.
+// Without --levels a scenario with fewer nations than levels (Vinland: one) plays the first levels
+// from Creative down.
 // Usage: npm run tournament -- [--games 8] [--turns 300] [--size medium] [--levels naive,competent,combative,creative] [--seed 1000] [--map id] [--difficulty conquistador] [--features] [--no-favoured] [--events] [--no-charter] [--scenario id] [--rivals real|alternative] [--play-on] [--peoples id,id|none] [--jobs N] [--json]
 // --difficulty plays every nation at that level's economics, as if each were a person (computer
 // players normally stay at Conquistador). Without it, games use the standard rules (Conquistador).
@@ -14,7 +16,7 @@
 // the score it had then and the others play on, so every level is measured to --turns (use 609 for
 // the Americas' last turn, autumn 1850).
 // --peoples: native peoples playing as nations, all at the computer people's level (native-nations.md
-// T4); by default every playable people of the scenario (the North-east's four), none in the
+// T4); by default every playable people of the scenario that lives on the map (the North-east's four), none in the
 // Americas and the Caribbean, which have none. "none" plays without them. With peoples the run also
 // prints the peoples' table, the winners' ways per game, the Europeans' colonies and each game's time.
 // --jobs N: games played at once, each in a worker thread (default: the machine's cores less one).
@@ -22,7 +24,7 @@
 // way and the results are gathered in game order, so the tables are identical.
 import { availableParallelism } from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { AI_LEVELS, arenaGames, DEFAULT_SCENARIO, DIFFICULTY_LEVELS, formatArena, getScenario, listScenarios, formatCrown, formatEvents, formatFeatures, formatPeoples, formatProsperity, formatRelations, formatScoreSplit, formatRelationsLine, formatWays, playablePeoples, playArenaRound, runArena, summarise, type AiLevel, type ArenaEntry, type ArenaOptions, type DifficultyId, type MapSize, type Rivals, type TribeId } from '../packages/engine/src/index.ts';
+import { AI_LEVELS, arenaGames, DEFAULT_SCENARIO, DIFFICULTY_LEVELS, formatArena, getScenario, listScenarios, formatCrown, formatEvents, formatFeatures, formatPeoples, formatProsperity, formatRelations, formatScoreSplit, formatRelationsLine, formatWays, playablePeoplesForMap, playArenaRound, runArena, summarise, type AiLevel, type ArenaEntry, type ArenaOptions, type DifficultyId, type MapSize, type Rivals, type TribeId } from '../packages/engine/src/index.ts';
 
 if (!isMainThread) {
   // A worker: plays the games it is sent (by number) and sends back their rows.
@@ -45,7 +47,11 @@ async function main(): Promise<void> {
     const i = args.indexOf(`--${name}`);
     return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
   };
-  const levels = opt('levels', AI_LEVELS.join(',')).split(',') as AiLevel[];
+  // Without --levels, every level, or as many as the scenario has nations (Vinland: one, Creative first).
+  const scenarioArg = args.includes('--scenario') ? getScenario(opt('scenario', '')) : undefined;
+  const maxNations = scenarioArg?.nations.max ?? AI_LEVELS.length;
+  const defaultLevels = maxNations < AI_LEVELS.length ? [...AI_LEVELS].reverse().slice(0, maxNations) : AI_LEVELS;
+  const levels = opt('levels', defaultLevels.join(',')).split(',') as AiLevel[];
   for (const l of levels) if (!AI_LEVELS.includes(l)) throw new Error(`Unknown level "${l}". Use ${AI_LEVELS.join(', ')}.`);
   const features = args.includes('--features');
   const difficulty = args.includes('--difficulty') ? (opt('difficulty', '') as DifficultyId) : undefined;
@@ -70,14 +76,14 @@ async function main(): Promise<void> {
   if (options.rivals && options.rivals !== 'real' && options.rivals !== 'alternative') throw new Error(`Unknown rivals "${options.rivals}". Use real or alternative.`);
   const scenario = getScenario(options.scenario ?? DEFAULT_SCENARIO);
   if (!scenario) throw new Error(`Unknown scenario "${options.scenario}". Use ${listScenarios().map((sc) => sc.id).join(', ')}.`);
-  // Playing peoples: the scenario's playable ones unless --peoples names others (or none).
-  const playable = playablePeoples(scenario).map((pp) => pp.id);
+  // A scenario with no generated maps (the North-east) plays on its default stored map.
+  if (!options.map && !scenario.map.generator) options.map = scenario.map.default;
+  // Playing peoples: the scenario's playable ones that live on the map unless --peoples names others (or none).
+  const playable = playablePeoplesForMap(scenario, options.map).map((pp) => pp.id);
   const peopleArg = args.includes('--peoples') ? opt('peoples', '') : undefined;
   const peoples = (peopleArg === undefined ? playable : peopleArg === 'none' ? [] : (peopleArg.split(',') as TribeId[])) as TribeId[];
   for (const pp of peoples) if (!playable.includes(pp)) throw new Error(`${scenario.name} has no playable people "${pp}". Use ${playable.join(', ') || 'none'}.`);
   if (peoples.length) (options as ArenaOptions).peoples = peoples;
-  // A scenario with no generated maps (the North-east) plays on its default stored map.
-  if (!options.map && !scenario.map.generator) options.map = scenario.map.default;
 
   const started = Date.now();
   console.error(`Playing ${options.games} games of ${options.turns} turns: ${levels.join(' vs ')} on a ${options.mapSize} map${scenario.id === DEFAULT_SCENARIO ? '' : ` in ${scenario.name}`}${difficulty ? ` at ${difficulty}` : ''}${options.noFavoured ? ', without Favoured Nation proposals' : ''}${options.events ? ', with events' : ''}${options.noCharter ? ', without the colony charter' : ''}${options.rivals === 'real' ? ', real rivals' : ''}${options.playOn ? ', playing on after independence' : ''}${peoples.length ? `, with ${peoples.join(', ')} playing` : ''}...`);
