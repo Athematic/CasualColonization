@@ -3,8 +3,8 @@
  *
  * Reads a stored map on SQUARE and on HEX_POINTY (or HEX_FLAT), then reports:
  *   1. River problems when waypoints are re-read as hex lines (`storedMapOn`).
- *   2. Land and water component changes (isthmuses broken, straits closed, islands merged/split).
- *   3. Edge-only square passages that broke or newly connected on hexes.
+ *   2. Water components that split or merge (straits closed or opened, lakes joined).
+ *   3. Land components that split or merge (isthmuses broken or made, islands joined).
  *
  * Usage:
  *   npx rolldown scripts/convert-hex-map.ts --file scripts/.convert-hex-map.mjs --format esm --platform node --log-level warn && node scripts/.convert-hex-map.mjs north-east [--flat]
@@ -67,13 +67,13 @@ console.log(`\n1. Rivers (${problems.length} problems):`);
 if (problems.length === 0) console.log('  All rivers fit cleanly on hexes.');
 else for (const p of problems) console.log(`  - ${p}`);
 
-for (const [label, pred] of [
-  ['Water (straits & lakes)', (m: GameMap, x: number, y: number) => isWater(m, x, y)],
-  ['Land (isthmuses & islands)', (m: GameMap, x: number, y: number) => !isWater(m, x, y)],
+for (const [n, label, pred] of [
+  [2, 'Water (straits & lakes)', (m: GameMap, x: number, y: number) => isWater(m, x, y)],
+  [3, 'Land (isthmuses & islands)', (m: GameMap, x: number, y: number) => !isWater(m, x, y)],
 ] as const) {
   const cSq = components(sq, SQUARE, (x, y) => pred(sq, x, y));
   const cHx = components(hx, grid, (x, y) => pred(hx, x, y));
-  console.log(`\n2. ${label}: SQUARE=${cSq.count} components, HEX=${cHx.count} components`);
+  console.log(`\n${n}. ${label}: SQUARE=${cSq.count} components, HEX=${cHx.count} components`);
 
   // Check square components that split on hex
   for (let sc = 0; sc < cSq.count; sc++) {
