@@ -5,7 +5,7 @@
  * without a browser.
  */
 import { STORED_MAPS, type StoredMap } from './maps/index.js';
-import { TRIBES, type NationId, type TribeId } from './rules/nations.js';
+import { TRIBES, type NationId, type PlayerId, type TribeId } from './rules/nations.js';
 import { firstYear, turnOfYear } from './scenarios/calendar.js';
 import { nationEntry, nationSet, playablePeoples, scenarioOf, type Rivals, type Scenario, peopleIn } from './scenarios/index.js';
 import type { GameConfig, MapSize } from './types.js';
@@ -31,6 +31,11 @@ export interface NewGameOptions {
   startYears: { year: number; turn: number }[];
   /** The colony charter's price when the scenario has one; false hides the option. */
   charter: false | { base: number; cap: number };
+  /**
+   * Convict transport as a New game option (`mechanics.convicts` with `option`; the Americas): the
+   * nations it reaches and its years. Absent hides the option (a scenario with convicts always on, or none).
+   */
+  convicts?: { nations: PlayerId[]; from: number; to: number };
   /** The names of the scenario's ways to win, in the order they are checked. */
   victory: string[];
   /**
@@ -62,6 +67,7 @@ export function newGameOptions(scenario: Scenario): NewGameOptions {
     firstYear: firstYear(cal),
     startYears: cal.headStartYears.map((year) => ({ year, turn: turnOfYear(year, cal) })),
     charter: scenario.mechanics.charter,
+    ...convictOption(scenario),
     victory: scenario.victory.map((v) => getVictory(v.id)?.name ?? v.id),
     peoples: playablePeoples(scenario).map((pp) => ({
       id: pp.id,
@@ -71,6 +77,14 @@ export function newGameOptions(scenario: Scenario): NewGameOptions {
     })),
     peoplesFirst: !!playablePeoples(scenario).length && ids('alternative').every((id) => (arrivalYear(scenario, 'alternative', id) ?? 0) > firstYear(cal)),
   };
+}
+
+/** The New game option for convict transport (`NewGameOptions.convicts`), where the scenario offers one. */
+function convictOption(scenario: Scenario): Pick<NewGameOptions, 'convicts'> {
+  const rules = scenario.mechanics.convicts;
+  if (!rules || !rules.option) return {};
+  const ts = Object.entries(rules.transports).filter(([, t]) => t);
+  return { convicts: { nations: ts.map(([id]) => id as PlayerId), from: Math.min(...ts.map(([, t]) => t!.from)), to: Math.max(...ts.map(([, t]) => t!.to)) } };
 }
 
 /** A people's way of life in words, for the New game screen. */

@@ -173,6 +173,8 @@ export function buildingCapacityPerWorker(s: GameState, colony: Colony, kind: Bu
   const level = colony.buildings[kind];
   if (level === 0 || !def.output) return 0;
   const u = UNIT_TYPES[unitType];
+  // A convict makes no bells (convicts.ts, australia.md A11).
+  if (u.sentence === 'convict' && def.output === 'bells') return 0;
   const expert = u.expertFor === def.output;
   const skillIndex = expert ? 3 : unitType === 'nativeConvert' ? 1 : Math.max(0, Math.min(2, u.skill + 2));
   const levelFactor = level >= 2 ? 2 : 1;

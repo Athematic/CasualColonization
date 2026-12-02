@@ -1209,7 +1209,7 @@ function colonistTurn(s: GameState, p: Player, u: Unit, prof: AiProfile): void {
     markSettler(p, u);
   }
   // Unskilled colonists learn a trade from the natives first.
-  if (prof.learnFromNatives && UNIT_TYPES[u.type].skill <= 0 && u.type !== 'pettyCriminal' && u.type !== 'nativeConvert') {
+  if (prof.learnFromNatives && UNIT_TYPES[u.type].skill <= 0 && u.type !== 'pettyCriminal' && u.type !== 'nativeConvert' && !UNIT_TYPES[u.type].sentence) {
     const teacher = Object.values(s.settlements)
       .filter((st) => settlementTeaches(s, st, p.id) && tensionOf(st, p.id) < 400 && grid.distance(st.x, st.y, pos.x, pos.y) <= 8 && p.explored[st.y * s.map.width + st.x])
       .sort((a, b) => grid.distance(a.x, a.y, pos.x, pos.y) - grid.distance(b.x, b.y, pos.x, pos.y))[0];

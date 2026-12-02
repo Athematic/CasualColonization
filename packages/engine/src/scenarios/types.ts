@@ -214,6 +214,60 @@ export interface Mechanics {
    * 2's buying and taking. Absent or false means off (the Americas and the Caribbean).
    */
   landSales?: false | Partial<LandSaleRules>;
+  /**
+   * Convict transport (australia.md A11; convicts.ts): the Crown's transports land convicts at the
+   * nations named, they earn a ticket of leave and then freedom by years served, they slow their
+   * colony's liberty, and a nation may ask for more or petition to end transportation. Absent or
+   * false means off; with `option` it is on only when the New game option is chosen
+   * (`GameConfig.convicts`; the Americas' British transportation, off by default).
+   */
+  convicts?: false | ConvictRules;
+}
+
+/** Convict transport (`Mechanics.convicts`; convicts.ts `CONVICTS` has the defaults for what is left out). */
+export interface ConvictRules {
+  /** On only with the New game option `GameConfig.convicts` (the Americas); otherwise always on. */
+  option?: boolean;
+  /**
+   * The nations the Crown transports convicts to, and when: from the first year to the last (both
+   * included), `perYear` convicts a year on the docks of the nation's first colony (fractions add
+   * up: 0.5 lands one every second year). Nations not named receive none.
+   */
+  transports: Partial<Record<PlayerId, ConvictTransport>>;
+  /** Years a convict serves before a ticket of leave (4). */
+  ticketYears: number;
+  /** Years a ticket-of-leave holder serves before freedom (4); 0: a convict goes free when its `ticketYears` are served, with no ticket of leave (the Americas). */
+  freeYears: number;
+  /** Each convict working in a colony cuts its liberty (bells added to its Sons of Liberty) by this share (0.05)... */
+  liberty: number;
+  /** ...to at most this share (0.5). */
+  libertyCap: number;
+  /** Liberty (the nation's rebels in percent, as for declaring independence) a nation needs to petition to end transportation (30). */
+  petitionLiberty: number;
+  /** After the petition, the nation's crosses (free immigration) rise by this share (0.25). */
+  petitionCrosses: number;
+  /** While the nation asks for convicts, its transports carry this many times as many (2). */
+  askMul: number;
+  /** The computer players' convict policy by level (convicts.ts `CONVICT_AI` when absent). */
+  ai?: Partial<Record<'naive' | 'competent' | 'combative' | 'creative', ConvictPolicy>>;
+}
+
+/** When the Crown transports convicts to one nation (`ConvictRules.transports`). */
+export interface ConvictTransport {
+  from: number;
+  to: number;
+  perYear: number;
+}
+
+/** A computer nation's convict policy (`ConvictRules.ai`). */
+export interface ConvictPolicy {
+  /**
+   * Asks for convicts while its colonies hold fewer than this many colonists on average (short of
+   * labour); 0 never asks.
+   */
+  askBelow: number;
+  /** Petitions to end transportation once its liberty reaches this (percent; never below the rules' `petitionLiberty`); null never petitions. */
+  petitionAt: number | null;
 }
 
 /** Offers for a playing people's land, and land taken (`Mechanics.landSales`; peopleland.ts `LAND_SALES` has the defaults). */

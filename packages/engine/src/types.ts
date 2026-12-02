@@ -68,6 +68,13 @@ export interface GameConfig {
    * calendar (victory.ts). Missing means off; the New game screen never sets it.
    */
   playOn?: boolean;
+  /**
+   * Convict transport where the scenario offers it as a New game option (`mechanics.convicts` with
+   * `option`: the Americas' British transportation, 1718–1775; convicts.ts, australia.md A11).
+   * Missing means off, so older saves and games built without it are unchanged. A scenario whose
+   * convict rules are not an option has them whatever this says.
+   */
+  convicts?: boolean;
 }
 
 export interface Tile {
@@ -116,6 +123,22 @@ export interface MarketEntry {
 
 export type Stance = 'peace' | 'war';
 
+/** A nation's convict transport (`Player.convicts`; convicts.ts). */
+export interface ConvictBook {
+  /** Convicts landed by the Crown's transports so far. */
+  landed: number;
+  /** Convicts who reached a ticket of leave by their years (schooling not counted). */
+  tickets: number;
+  /** Convicts and ticket-of-leave holders who became free by their years (schooling not counted). */
+  freed: number;
+  /** The nation has asked the Crown for more convicts: its transports carry `ConvictRules.askMul` times as many. */
+  asked?: boolean;
+  /** The turn the nation's petition ended transportation; no more transports land, and crosses rise. */
+  ended?: number;
+  /** Fractional convicts owed by the rate so far (a rate of 0.5 a year lands one every second year). */
+  owed?: number;
+}
+
 export interface Player {
   id: PlayerId;
   /**
@@ -138,6 +161,11 @@ export interface Player {
   crossesRequired: number;
   recruitPool: UnitTypeId[];
   recruited: number;
+  /**
+   * Convict transport (convicts.ts, australia.md A11): the nation's book, made when its first
+   * transport lands or it first asks or petitions. Missing where the game has no convicts.
+   */
+  convicts?: ConvictBook;
   /** One byte per tile: 1 when explored. */
   explored: number[];
   /** Where ships sailing from Europe arrive. */
@@ -312,6 +340,11 @@ export interface Unit {
   route?: { id: string; stop: number };
   /** Trade with a native settlement this turn: one sale and one purchase per visit. */
   trade?: { at: string; turn: number; sold?: boolean; bought?: boolean };
+  /**
+   * A convict or ticket-of-leave holder (convicts.ts): the turn its present term began (landing,
+   * or the ticket of leave). Removed when it is free.
+   */
+  servedSince?: number;
 }
 
 /** What a carrier loads or unloads of one good at a trade route stop. */

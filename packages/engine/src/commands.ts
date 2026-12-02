@@ -44,6 +44,7 @@ import type { GoodId } from './rules/goods.js';
 import type { PlayerId, TribeId } from './rules/nations.js';
 import type { RoleId, UnitTypeId } from './rules/units.js';
 import { endTurn } from './turn.js';
+import { askForConvicts, petitionToEndTransportation } from './convicts.js';
 import { assignRoute, createRoute, deleteRoute, editRoute, unassignRoute } from './routes.js';
 import type { BuildTarget, GameState, ImprovementKind, Job, PeopleTreatyKind, RouteStop } from './types.js';
 import { removeUnit, unitList } from './unitindex.js';
@@ -164,6 +165,10 @@ export type Command =
   /** A colonist next to a playing people's town learns a skill there, under a cultural exchange (peoplediplomacy.ts). */
   | { type: 'learnAtTown'; unitId: string; colonyId: string }
   | { type: 'declareIndependence' }
+  /** Asks the Crown for convicts (`on`), or stops asking (convicts.ts). */
+  | { type: 'askConvicts'; on: boolean }
+  /** Petitions the Crown to end transportation to the nation's colonies (convicts.ts). */
+  | { type: 'petitionConvicts' }
   /** Abandons a small colony without a stockade (leaving.ts). */
   | { type: 'abandonColony'; colonyId: string }
   /** Ends the game now with the current score. */
@@ -535,6 +540,12 @@ export function applyCommand(s: GameState, cmd: Command): CommandResult {
         break;
       case 'retire':
         text = retire(s);
+        break;
+      case 'askConvicts':
+        text = askForConvicts(s, nation, cmd.on);
+        break;
+      case 'petitionConvicts':
+        text = petitionToEndTransportation(s, nation);
         break;
       case 'declareIndependence':
         text = declareIndependence(s, nation);

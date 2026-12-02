@@ -53,6 +53,7 @@ export * from './peopleland.js';
 export * from './peoplevictory.js';
 export * from './peopletrade.js';
 export * from './epidemics.js';
+export * from './convicts.js';
 export * from './rules/peoples.js';
 export * from './chartered.js';
 export * from './confederation.js';

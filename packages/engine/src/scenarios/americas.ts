@@ -7,6 +7,7 @@
  */
 import { EUROPEAN_BUILDINGS } from '../rules/buildings.js';
 import { COLONY_CHARTER } from '../rules/difficulty.js';
+import { CONVICTS } from '../rules/convicts.js';
 import { AMERICAS_FATHERS } from '../rules/fathers.js';
 import { congress } from '../rules/councils.js';
 import { GOODS } from '../rules/goods.js';
@@ -185,6 +186,16 @@ export const AMERICAS: Scenario = {
     confederation: true,
     // Treaties with native peoples (peopletreaties.ts, Beta 2): trade, land use, cultural exchange and mutual defence so far.
     peopleTreaties: ['people-trade', 'land-use', 'exchange', 'defence'],
+    // British transportation under the Transportation Act of 1718, to the War of Independence
+    // (research/australia.md section 7: about 50,000 convicts, mostly to Maryland and Virginia, sold
+    // into service for seven years): a New game option, off by default (australia.md A11, question 6).
+    convicts: {
+      ...CONVICTS,
+      option: true,
+      transports: { england: { from: 1718, to: 1775, perYear: 0.5 } },
+      ticketYears: 7,
+      freeYears: 0,
+    },
   },
   // Winning the War of Independence ends the game; otherwise it ends after autumn 1850, won by an
   // alliance holding most of the score together, or by every nation that prospered in peace and

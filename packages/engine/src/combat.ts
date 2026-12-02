@@ -332,7 +332,8 @@ export function promote(s: GameState, u: Unit): string {
     u.type = 'warrior';
     return ` The victors become ${UNIT_TYPES.warrior.name.toLowerCase()}s.`;
   }
-  if (!s.units[u.id] || !isArmed(u) || UNIT_TYPES[u.type].skill > 0 || u.type === 'nativeConvert') return '';
+  // A convict serving a sentence is never promoted (convicts.ts).
+  if (!s.units[u.id] || !isArmed(u) || UNIT_TYPES[u.type].skill > 0 || u.type === 'nativeConvert' || UNIT_TYPES[u.type].sentence === 'convict') return '';
   if (!hasModifier(s, u.owner, 'alwaysPromote') && random(s) >= 0.2) return '';
   u.type = player(s, u.owner).independence === 'declared' ? 'continentalSoldier' : 'veteranSoldier';
   return ` The victors are promoted to ${UNIT_TYPES[u.type].name}s.`;

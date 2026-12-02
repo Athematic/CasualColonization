@@ -1,5 +1,5 @@
 // Plays computer-only games and compares AI levels.
-// Usage: npm run tournament -- [--games 8] [--turns 300] [--size medium] [--levels naive,competent,combative,creative] [--seed 1000] [--map id] [--difficulty conquistador] [--features] [--no-favoured] [--events] [--no-charter] [--scenario id] [--rivals real|alternative] [--play-on] [--peoples id,id|none] [--jobs N] [--json]
+// Usage: npm run tournament -- [--games 8] [--turns 300] [--size medium] [--levels naive,competent,combative,creative] [--seed 1000] [--map id] [--difficulty conquistador] [--features] [--no-favoured] [--events] [--no-charter] [--scenario id] [--rivals real|alternative] [--play-on] [--peoples id,id|none] [--convicts] [--jobs N] [--json]
 // --difficulty plays every nation at that level's economics, as if each were a person (computer
 // players normally stay at Conquistador). Without it, games use the standard rules (Conquistador).
 // --features also counts how often each level uses each game feature and prints a table of
@@ -20,9 +20,15 @@
 // --jobs N: games played at once, each in a worker thread (default: the machine's cores less one).
 // --jobs 1 plays them one after the other in this process, as before. The games are the same either
 // way and the results are gathered in game order, so the tables are identical.
+// --convicts: convict transport where the scenario offers it as a New game option (the Americas'
+// British transportation, 1718–1775; australia.md A11), off by default. --scenario test-convicts
+// plays the hidden test scenario with convicts at Australia's rules for every nation. With convicts
+// the run also prints the convicts' table.
 import { availableParallelism } from 'node:os';
+// The hidden test scenario `test-convicts` (convict transport for every nation), registered on import.
+import '../packages/engine/test/convicts-scenario.ts';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { AI_LEVELS, arenaGames, DEFAULT_SCENARIO, DIFFICULTY_LEVELS, formatArena, getScenario, listScenarios, formatCrown, formatEvents, formatFeatures, formatPeoples, formatProsperity, formatRelations, formatScoreSplit, formatRelationsLine, formatWays, playablePeoples, playArenaRound, runArena, summarise, type AiLevel, type ArenaEntry, type ArenaOptions, type DifficultyId, type MapSize, type Rivals, type TribeId } from '../packages/engine/src/index.ts';
+import { AI_LEVELS, arenaGames, DEFAULT_SCENARIO, DIFFICULTY_LEVELS, formatArena, formatConvicts, getScenario, listScenarios, formatCrown, formatEvents, formatFeatures, formatPeoples, formatProsperity, formatRelations, formatScoreSplit, formatRelationsLine, formatWays, playablePeoples, playArenaRound, runArena, summarise, type AiLevel, type ArenaEntry, type ArenaOptions, type DifficultyId, type MapSize, type Rivals, type TribeId } from '../packages/engine/src/index.ts';
 
 if (!isMainThread) {
   // A worker: plays the games it is sent (by number) and sends back their rows.
@@ -66,6 +72,7 @@ async function main(): Promise<void> {
     scenario: args.includes('--scenario') ? opt('scenario', '') : undefined,
     rivals: args.includes('--rivals') ? (opt('rivals', '') as Rivals) : undefined,
     playOn: args.includes('--play-on'),
+    ...(args.includes('--convicts') ? { convicts: true } : {}),
   };
   if (options.rivals && options.rivals !== 'real' && options.rivals !== 'alternative') throw new Error(`Unknown rivals "${options.rivals}". Use real or alternative.`);
   const scenario = getScenario(options.scenario ?? DEFAULT_SCENARIO);
@@ -80,7 +87,7 @@ async function main(): Promise<void> {
   if (!options.map && !scenario.map.generator) options.map = scenario.map.default;
 
   const started = Date.now();
-  console.error(`Playing ${options.games} games of ${options.turns} turns: ${levels.join(' vs ')} on a ${options.mapSize} map${scenario.id === DEFAULT_SCENARIO ? '' : ` in ${scenario.name}`}${difficulty ? ` at ${difficulty}` : ''}${options.noFavoured ? ', without Favoured Nation proposals' : ''}${options.events ? ', with events' : ''}${options.noCharter ? ', without the colony charter' : ''}${options.rivals === 'real' ? ', real rivals' : ''}${options.playOn ? ', playing on after independence' : ''}${peoples.length ? `, with ${peoples.join(', ')} playing` : ''}...`);
+  console.error(`Playing ${options.games} games of ${options.turns} turns: ${levels.join(' vs ')} on a ${options.mapSize} map${scenario.id === DEFAULT_SCENARIO ? '' : ` in ${scenario.name}`}${difficulty ? ` at ${difficulty}` : ''}${options.noFavoured ? ', without Favoured Nation proposals' : ''}${options.events ? ', with events' : ''}${options.noCharter ? ', without the colony charter' : ''}${options.rivals === 'real' ? ', real rivals' : ''}${options.playOn ? ', playing on after independence' : ''}${peoples.length ? `, with ${peoples.join(', ')} playing` : ''}${args.includes('--convicts') ? ', with convicts' : ''}...`);
   const jobs = Math.max(1, Math.min(options.games, args.includes('--jobs') ? Number(opt('jobs', '1')) : availableParallelism() - 1));
   if (!Number.isInteger(jobs)) throw new Error(`--jobs needs a whole number.`);
   const report = (rows: ArenaEntry[], g: number) => {
@@ -123,6 +130,8 @@ async function main(): Promise<void> {
     console.log(`Relations and trade between the Europeans, average per nation per game:\n\n${formatRelations(result.summary)}\n\n${formatRelationsLine(result.entries)}\n`);
     console.log(`The Crown: independence, the Royal Expeditionary Force (land units) against the old formula, demands and royal wars, average per nation per game:\n\n${formatCrown(result.entries)}\n`);
     if (options.events) console.log(`${formatEvents(result.entries)}\n`);
+    const convicts = formatConvicts(result.entries, { config: { scenario: options.scenario } });
+    if (convicts) console.log(`Convict transport, average per nation per game:\n\n${convicts}\n`);
     const prosperity = formatProsperity(result.entries);
     if (prosperity) console.log(`Prosperity at the end, per level (every nation judged, whatever ended the game):\n\n${prosperity}\n`);
     if (features) {

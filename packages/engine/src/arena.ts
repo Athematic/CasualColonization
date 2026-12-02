@@ -23,7 +23,9 @@ import { isFavoured } from './relations.js';
 import { alliesOf } from './alliances.js';
 import { bound, withPeople } from './treaties.js';
 import type { GameState, MapSize, Player } from './types.js';
-import { colonyList } from './unitindex.js';
+import { colonyList, unitList } from './unitindex.js';
+import { convictRules, libertyShare } from './convicts.js';
+import { UNIT_TYPES } from './rules/units.js';
 
 export interface ArenaOptions {
   games: number;
@@ -66,6 +68,8 @@ export interface ArenaOptions {
    * has some.
    */
   peoples?: TribeId[];
+  /** Convict transport where the scenario offers it as a New game option (`--convicts`, `GameConfig.convicts`; the Americas). */
+  convicts?: boolean;
 }
 
 /** A playing people's standing at the end of an arena game (only in games with playing peoples). */
@@ -312,6 +316,24 @@ export interface ArenaEntry {
   peoplesGame?: ArenaPeoplesGame;
   /** In games with playing peoples: how the nation got a playing people's land (native-nations.md section 19). */
   peopleLand?: PeopleLandTally;
+  /** In games with convict transport (convicts.ts): the nation's convicts and its petition. */
+  convicts?: ArenaConvicts;
+}
+
+/** A nation's convict transport at the end of an arena game (`ArenaEntry.convicts`). */
+export interface ArenaConvicts {
+  /** Convicts landed, tickets of leave and freedoms by years served (schooling not counted). */
+  landed: number;
+  tickets: number;
+  freed: number;
+  /** Convicts and ticket-of-leave holders still serving at the end. */
+  serving: number;
+  /** Turn of the petition that ended transportation, if any. */
+  ended?: number;
+  /** Asking for convicts at the end. */
+  asked?: boolean;
+  /** Liberty (rebels in percent across its colonies) at the end. */
+  liberty: number;
 }
 
 /** A nation's dealings over a playing people's land in one game (section 19), counted from telemetry. */
@@ -368,7 +390,7 @@ export function playArenaGame(
   noFavoured = false,
   events = false,
   charter = true,
-  setup: { scenario?: string; rivals?: Rivals; playOn?: boolean; peoples?: TribeId[]; peopleLevels?: AiLevel[] } = {},
+  setup: { scenario?: string; rivals?: Rivals; playOn?: boolean; peoples?: TribeId[]; peopleLevels?: AiLevel[]; convicts?: boolean } = {},
 ): { state: GameState; entries: Omit<ArenaEntry, 'game' | 'won'>[]; ms: number } {
   // Playing peoples at their levels (`peopleLevels`, in the order of `peoples`), when given.
   const ai = Object.fromEntries([...line.map((l) => [l.nation, l.level]), ...(setup.peopleLevels ? (setup.peoples ?? []).map((id, i) => [id, setup.peopleLevels![i]]) : [])]);
@@ -387,6 +409,7 @@ export function playArenaGame(
     ...(setup.rivals ? { rivals: setup.rivals } : {}),
     ...(setup.playOn ? { playOn: true } : {}),
     ...(setup.peoples?.length ? { peoples: setup.peoples } : {}),
+    ...(setup.convicts ? { convicts: true } : {}),
   };
   const started = Date.now();
   const counts = new Map<string, FeatureCounts>();
@@ -441,7 +464,7 @@ export function playArenaGame(
     const fails = standingThen
       ? { prosperityFails: standingThen.fails, prosperityCounts: { met: standingThen.met.length, unpeaceful: standingThen.notAtPeace.length, partners: standingThen.partners.length, needed: standingThen.needed } }
       : {};
-    const e = { ...standing(s, seed, l.nation, l.level), relations: endRelations(s, l.nation, tallies.get(l.nation)), ...fails, ...(events ? { events: eventTallies.get(l.nation) ?? {} } : {}), ...(landTallies ? { peopleLand: landTallies.get(l.nation) ?? { bought: 0, refused: 0, taken: 0, leaseProposed: 0, leased: 0, leaseRefused: 0 } } : {}) };
+    const e = { ...standing(s, seed, l.nation, l.level), relations: endRelations(s, l.nation, tallies.get(l.nation)), ...fails, ...(events ? { events: eventTallies.get(l.nation) ?? {} } : {}), ...(landTallies ? { peopleLand: landTallies.get(l.nation) ?? { bought: 0, refused: 0, taken: 0, leaseProposed: 0, leased: 0, leaseRefused: 0 } } : {}), ...(convictRules(s) ? { convicts: convictStanding(s, l.nation) } : {}) };
     return features ? { ...e, features: { ...counts.get(l.nation), ...endStateFeatures(s, l.nation) } } : e;
   });
   return { state: s, entries, ms: Date.now() - started };
@@ -601,7 +624,7 @@ export function playArenaRound(opts: ArenaOptions, game: ArenaGame): ArenaEntry[
   const n = opts.levels.length;
   // Each playing people at a level, rotating with the games as the nations' levels do.
   const peopleLevels = opts.peoples?.map((_, i) => opts.levels[(i + game.game) % n]);
-  const setup = { scenario: opts.scenario, rivals: opts.rivals, playOn: opts.playOn, peoples: opts.peoples, peopleLevels };
+  const setup = { scenario: opts.scenario, rivals: opts.rivals, playOn: opts.playOn, peoples: opts.peoples, peopleLevels, convicts: opts.convicts };
   const { state, entries, ms } = playArenaGame(game.seed, game.line, opts.turns, opts.mapSize, opts.map, opts.features, opts.difficulty, opts.noFavoured, opts.events, !opts.noCharter, setup);
   const best = Math.max(...entries.map((e) => e.score));
   // A game that ended names its winners (several after a concord victory); one stopped early: the best score.
@@ -896,6 +919,45 @@ export function formatCrown(entries: ArenaEntry[]): string {
     const rest = all.filter((e) => e.declared === undefined);
     const t = (k: keyof RelationsTally) => avg(all, (e) => e.relations?.[k] ?? 0);
     return `| ${AI_LEVEL_INFO[level].name} | ${declared.length} | ${all.filter((e) => e.independence === 'won').length} / ${all.filter((e) => e.independence === 'lost').length} | ${avg(declared, (e) => e.declared!)} | ${avg(declared, (e) => e.warTurns ?? 0)} | ${avg(declared, (e) => e.ref ?? 0)} | ${avg(declared, (e) => e.refFormula ?? 0)} | ${avg(rest, (e) => e.ref ?? 0)} | ${avg(rest, (e) => e.refFormula ?? 0)} | ${t('demands')} | ${t('demandsPaid')} | ${t('demandsRefused')} | ${t('royalWars')} | ${t('refAdded')} |`;
+  });
+  return [head, rule, ...rows].join('\n');
+}
+
+/** A nation's convicts at the end of a game (`ArenaEntry.convicts`). */
+function convictStanding(s: GameState, nation: PlayerId): ArenaConvicts {
+  const book = s.players.find((p) => p.id === nation)?.convicts;
+  let serving = 0;
+  for (const u of unitList(s)) if (u.owner === nation && UNIT_TYPES[u.type].sentence) serving++;
+  return {
+    landed: book?.landed ?? 0,
+    tickets: book?.tickets ?? 0,
+    freed: book?.freed ?? 0,
+    serving,
+    ...(book?.ended !== undefined ? { ended: book.ended } : {}),
+    ...(book?.asked ? { asked: true } : {}),
+    liberty: libertyShare(s, nation),
+  };
+}
+
+/**
+ * A Markdown table of convict transport per level (games with convicts only): convicts landed,
+ * tickets of leave and freedoms by years, still serving at the end, petitions and their year,
+ * nations asking at the end, and liberty at the end, as averages per nation per game. Empty when
+ * no entry has convicts.
+ */
+export function formatConvicts(entries: ArenaEntry[], s?: { config: { scenario?: string } }): string {
+  const withConvicts = entries.filter((e) => e.convicts);
+  if (!withConvicts.length) return '';
+  const cal = calendarOf(s ?? { config: {} });
+  const levels = [...new Set(entries.map((e) => e.level))];
+  const head = '| Level | Nations | Landed | Tickets | Freed | Serving at end | Petitioned | Year petitioned | Asking at end | Liberty at end | Declared | Turn declared |';
+  const rule = '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |';
+  const avg = (rows: ArenaEntry[], f: (e: ArenaEntry) => number) => (rows.length ? String(Math.round((rows.reduce((n, e) => n + f(e), 0) / rows.length) * 10) / 10) : '–');
+  const rows = levels.map((level) => {
+    const all = withConvicts.filter((e) => e.level === level);
+    const petitioned = all.filter((e) => e.convicts!.ended !== undefined);
+    const declared = all.filter((e) => e.declared !== undefined);
+    return `| ${AI_LEVEL_INFO[level].name} | ${all.length} | ${avg(all, (e) => e.convicts!.landed)} | ${avg(all, (e) => e.convicts!.tickets)} | ${avg(all, (e) => e.convicts!.freed)} | ${avg(all, (e) => e.convicts!.serving)} | ${petitioned.length} | ${avg(petitioned, (e) => Math.floor(yearValue(e.convicts!.ended!, cal)))} | ${all.filter((e) => e.convicts!.asked).length} | ${avg(all, (e) => e.convicts!.liberty)} | ${declared.length} | ${avg(declared, (e) => e.declared!)} |`;
   });
   return [head, rule, ...rows].join('\n');
 }

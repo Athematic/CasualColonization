@@ -31,6 +31,9 @@ export type UnitTypeId =
   | 'continentalSoldier'
   | 'kingsRegular'
   | 'nativeConvert'
+  // Convict transport (australia.md A11, Beta 5 step 5): `sentence` set, only from the Crown's transports.
+  | 'convict'
+  | 'ticketOfLeave'
   | 'treasure'
   | 'wagonTrain'
   | 'artillery'
@@ -93,6 +96,14 @@ export interface UnitTypeDef {
    * teacher's own (colony.ts `processSchool`).
    */
   teachesWays?: true;
+  /**
+   * Serving a sentence (convict transport, australia.md A11; convicts.ts): a `convict` works the
+   * fields and buildings at a criminal's rate, makes no bells and cannot become an expert (natives
+   * will not teach one and a win in battle does not promote one); a `ticket` holder (a ticket of
+   * leave) works as a servant. Both earn their freedom by years served (`Unit.servedSince`) or by
+   * schooling (convict, ticket of leave, free colonist).
+   */
+  sentence?: 'convict' | 'ticket';
 }
 
 const colonist = (
@@ -133,6 +144,8 @@ export const UNIT_TYPES: Record<UnitTypeId, UnitTypeDef> = {
   continentalSoldier: { ...colonist('continentalSoldier', 'Continental Soldier', 1, undefined, undefined, 'soldier'), special: true },
   kingsRegular: { ...colonist('kingsRegular', "King's Regular", 1, undefined, undefined, 'soldier'), special: true },
   nativeConvert: { ...colonist('nativeConvert', 'Native Convert', 0), special: true },
+  convict: { ...colonist('convict', 'Convict', -2), special: true, sentence: 'convict' },
+  ticketOfLeave: { ...colonist('ticketOfLeave', 'Ticket-of-Leave Holder', -1), special: true, sentence: 'ticket' },
   treasure: { id: 'treasure', name: 'Treasure Train', kind: 'treasure', moves: 1, cargo: 0, offence: 0, defence: 1, skill: 0, special: true },
   wagonTrain: { id: 'wagonTrain', name: 'Wagon Train', kind: 'wagon', moves: 2, cargo: 2, offence: 0, defence: 1, skill: 0 },
   artillery: { id: 'artillery', name: 'Artillery', kind: 'artillery', moves: 1, cargo: 0, offence: 5, defence: 3, skill: 0, price: 500 },

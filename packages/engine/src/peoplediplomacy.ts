@@ -549,6 +549,7 @@ export function learnAtTown(s: GameState, unitId: string, colonyId: string): str
   const def = UNIT_TYPES[u.type];
   if (def.kind !== 'colonist' || u.role !== 'none') fail('Only unarmed, unequipped colonists can learn at a town.');
   if (def.skill > 0) fail('This colonist is already an expert.');
+  if (def.sentence) fail(`A ${def.name.toLowerCase()} still serving a sentence cannot learn at a town.`);
   if (!playingPeople(s, town.owner)) fail('Only the towns of a playing people teach this way.');
   if (!pairTreaty(s, 'exchange', u.owner, town.owner)) fail(`Learning at the towns of ${sideName(s, town.owner)} needs a cultural exchange with them.`);
   const skill = townTeaches(s, town, u.owner);

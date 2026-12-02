@@ -282,7 +282,7 @@ function sendLearner(s: GameState, p: Player, people: TribeId): boolean {
       .sort((a, b) => a.d - b.d || (a.c.id < b.c.id ? -1 : 1))[0];
     if (!from) continue;
     const learner = from.workers
-      .filter((w) => UNIT_TYPES[w.type].skill <= 0 && w.type !== 'pettyCriminal' && w.type !== 'nativeConvert' && !w.teach)
+      .filter((w) => UNIT_TYPES[w.type].skill <= 0 && w.type !== 'pettyCriminal' && w.type !== 'nativeConvert' && !UNIT_TYPES[w.type].sentence && !w.teach)
       .sort((a, b) => UNIT_TYPES[a.type].skill - UNIT_TYPES[b.type].skill || (a.id < b.id ? -1 : 1))[0];
     if (!learner) continue;
     let sent = false;

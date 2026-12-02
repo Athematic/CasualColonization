@@ -59,6 +59,8 @@ export type Modifier =
   | { hook: 'immigrantsExcluded'; units: UnitTypeId[] }
   /** The most skilled candidate in the recruit pool arrives instead of a random one (William Brewster). */
   | { hook: 'chooseImmigrant' }
+  /** Years a convict serves for a ticket of leave, and a ticket-of-leave holder for freedom, added (convicts.ts; Macquarie in Australia: −1). */
+  | { hook: 'convictYears'; add: number }
   /** Units waiting on the docks in Europe when the game starts (Sweden: an expert lumberjack). */
   | { hook: 'startingDocks'; units: UnitTypeId[] }
 

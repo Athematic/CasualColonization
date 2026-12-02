@@ -8,6 +8,7 @@ import { advanceWork, continueOrders, continueRoadTo, placeOnMap } from './movem
 import { processNatives } from './natives.js';
 import { processLand } from './land.js';
 import { processEpidemics } from './epidemics.js';
+import { processConvicts } from './convicts.js';
 import { anyPlayingPeople, processPeopleDiplomacy } from './peoplediplomacy.js';
 import { processCongress } from './fathers.js';
 import { processCrown } from './crown.js';
@@ -127,6 +128,8 @@ function advance(s: GameState): void {
     if (s.land) processLand(s);
     // Epidemics after contact, in scenarios that have them (epidemics.ts, native-nations.md T12).
     processEpidemics(s);
+    // Convict transport, in games that have it (convicts.ts, australia.md A11).
+    processConvicts(s);
     // Treaties with a playing people (peoplediplomacy.ts, Beta 3 step 4).
     if (anyPlayingPeople(s)) {
       processPeopleDiplomacy(s);

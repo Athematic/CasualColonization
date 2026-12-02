@@ -1,4 +1,5 @@
 import { runCrown } from '../independence.js';
+import { convictRules, runConvictAi } from '../convicts.js';
 import { mechanicsOf } from '../scenarios/index.js';
 import type { GameState, Player } from '../types.js';
 import { readyToDeclare, runAdvanced } from './advanced.js';
@@ -29,6 +30,8 @@ export function runAi(s: GameState, p: Player): void {
   if (ai === 'company') return runAdvanced(s, p, companyProfile(s));
   if (ai === 'people') return runPeopleAi(s, p);
   const level = p.ai ?? 'naive';
+  // Asking for convicts and petitioning to end transportation, in games with convicts (convicts.ts).
+  if (convictRules(s)) runConvictAi(s, p);
   if (level === 'naive') return runNaive(s, p);
   const base = inScenario(s, AI_PROFILES[level]);
   runAdvanced(s, p, withRentReserve(s, p, base.adaptive ? creativeProfile(s, p, base) : base));

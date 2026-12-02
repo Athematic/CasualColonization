@@ -30,7 +30,8 @@ import {
 import { BUILDINGS, SCHOOL_TEACHERS, TEACH_TURNS } from './rules/buildings.js';
 import { GOOD_DEFS, emptyGoods, type GoodId } from './rules/goods.js';
 import { type PlayerId } from './rules/nations.js';
-import { COLONY_BUILDS, PIONEER_MAX_TOOLS, ROLES, UNIT_TYPES, type RoleId } from './rules/units.js';
+import { COLONY_BUILDS, PIONEER_MAX_TOOLS, ROLES, UNIT_TYPES, type RoleId, type UnitTypeId } from './rules/units.js';
+import { convictCrosses, convictLiberty } from './convicts.js';
 import { runCustomHouse } from './europe.js';
 import { addOf, modifiers } from './scenarios/modifiers.js';
 import { noteMining } from './mines.js';
@@ -543,10 +544,11 @@ export function processColony(s: GameState, colony: Colony): void {
     }
   }
 
-  colony.liberty += report.produced.bells;
+  // Convicts at work cut the colony's liberty, and a petition against transportation brings more crosses (convicts.ts).
+  colony.liberty += convictLiberty(s, colony, report.produced.bells);
   p.bells += report.produced.bells;
   p.fatherBells += report.produced.bells;
-  p.crosses += report.produced.crosses;
+  p.crosses += convictCrosses(s, p, report.produced.crosses);
   noteProduction(s, colony.owner, report.produced);
   noteMining(s, colony, report.workers);
   colony.hammers += report.produced.hammers;
@@ -633,6 +635,24 @@ function noteTakenInColony(s: GameState, colony: Colony, report: ColonyReport): 
   if (centre) noteTaken(s, centre, colony.x, colony.y, 'furs', centreProduction(s, colony).furs ?? 0);
 }
 
+/**
+ * What a student becomes: a criminal a servant, a servant a free colonist, a free colonist the
+ * teacher's expert; a convict a ticket-of-leave holder, and a holder a free colonist (convicts.ts).
+ */
+function taughtType(student: Unit, teacher: Unit): UnitTypeId {
+  switch (student.type) {
+    case 'pettyCriminal':
+      return 'indenturedServant';
+    case 'indenturedServant':
+    case 'ticketOfLeave':
+      return 'freeColonist';
+    case 'convict':
+      return 'ticketOfLeave';
+    default:
+      return teacher.type;
+  }
+}
+
 /** Teachers train the least skilled colonists: criminals become servants, servants free colonists, free colonists experts. */
 function processSchool(s: GameState, colony: Colony): void {
   const school = schoolOf(s, colony);
@@ -656,7 +676,10 @@ function processSchool(s: GameState, colony: Colony): void {
       continue;
     }
     const before = UNIT_TYPES[student.type].name;
-    student.type = student.type === 'pettyCriminal' ? 'indenturedServant' : student.type === 'indenturedServant' ? 'freeColonist' : teacher.type;
+    student.type = taughtType(student, teacher);
+    // A convict taught starts its ticket of leave's years now; a ticket-of-leave holder taught is free (convicts.ts).
+    if (UNIT_TYPES[student.type].sentence) student.servedSince = s.turn;
+    else delete student.servedSince;
     teacher.teach = 0;
     track(colony.owner, 'school:colonist taught');
     message(s, `In ${colony.name}, a ${before} has been taught to be a ${UNIT_TYPES[student.type].name}.`, colony.owner, colony);
