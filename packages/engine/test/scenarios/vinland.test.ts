@@ -151,7 +151,7 @@ describe('Vinland, around 1000 (Beta 4 step 4)', () => {
         peoples: ['haudenosaunee'],
         humans: ['haudenosaunee'],
       }),
-    ).toThrow(/does not live on the map "vinland-atlantic"/);
+    ).toThrow(/The Haudenosaunee do not live on the map "vinland-atlantic"/);
   });
 
   it('judges end-year thriving victory alongside a playing people without crashing and prefers thriving over prosperity', () => {

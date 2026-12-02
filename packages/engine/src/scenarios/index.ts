@@ -559,7 +559,7 @@ export function checkScenarioConfig(config: GameConfig): Scenario {
     if (!scenario.map.stored.some((e) => e.id === config.map)) throw new Error(`${scenario.name} has no map "${config.map}".`);
     const onMap = playablePeoplesForMap(scenario, config.map);
     for (const people of peoples) {
-      if (!onMap.some((e) => e.id === people)) throw new Error(`${people} does not live on the map "${config.map}".`);
+      if (!onMap.some((e) => e.id === people)) throw new Error(`${capitalise(playablePeoples(scenario).find((e) => e.id === people)?.name ?? people)} do not live on the map "${config.map}".`);
     }
   } else if (!scenario.map.generator) {
     throw new Error(`${scenario.name} has no generated maps; choose one of its maps.`);

@@ -33,9 +33,8 @@ import { addColony, removeUnit, setUnitLoc } from './unitindex.js';
 export function addPeoplePlayer(s: GameState, id: TribeId, human: boolean): Player {
   const name = nationOf(s, id).name;
   if (!playablePeoples(scenarioOf(s)).some((e) => e.id === id)) throw new Error(`The ${name} cannot play as a nation in this scenario.`);
-  if (s.config.map && !playablePeoplesForMap(scenarioOf(s), s.config.map).some((e) => e.id === id)) {
-    throw new Error(`${id} does not live on the map "${s.config.map}".`);
-  }
+  // Setup checks this first (checkScenarioConfig); kept for callers that add a people later.
+  if (s.config.map && !playablePeoplesForMap(scenarioOf(s), s.config.map).some((e) => e.id === id)) throw new Error(`The ${name} do not live on this map.`);
   // Its capital first, then the others in the order the map made them.
   const settlements = Object.values(s.settlements).filter((st) => st.tribe === id);
   settlements.sort((a, b) => Number(b.capital) - Number(a.capital));
