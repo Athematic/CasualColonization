@@ -98,12 +98,16 @@ export function getVictory(id: string): VictoryKind | undefined {
  */
 export const VICTORY_ORDER = ['military', 'independence-war', 'confederacy', 'concord', 'prosperity', 'continuity', 'good-life', 'time'];
 
-/** Scenario-specific victory kinds that rank ahead of the default pre-`time` slot in `orderedVictory`. */
+/**
+ * Where kinds outside VICTORY_ORDER rank (kept out of it so the listings that walk VICTORY_ORDER
+ * stay as they are): `thriving` (Vinland's Norse) just before `prosperity`, so a nation that took
+ * root is named for that rather than for prosperity.
+ */
 const EXTRA_VICTORY_RANK: Record<string, number> = {
   thriving: VICTORY_ORDER.indexOf('prosperity') - 0.5,
 };
 
-/** The scenario's victory rules in VICTORY_ORDER (a stable sort; unknown kinds just before `time`). */
+/** The scenario's victory rules in VICTORY_ORDER (a stable sort; kinds in EXTRA_VICTORY_RANK where it says, other unknown kinds just before `time`). */
 export function orderedVictory(s: GameState): VictoryRule[] {
   const rank = (id: string) => {
     const i = VICTORY_ORDER.indexOf(id);
