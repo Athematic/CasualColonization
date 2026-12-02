@@ -5,7 +5,8 @@
  * border and the regions having a hard year. Styles call these after their terrain and before
  * their towns and units; a style may draw its own instead.
  */
-import { healthWords, isHardYear, kindOfId, nationOf, regionHealth, regionName, regionOf, type GameState, type PlayerId } from '@cc/engine';
+import { gridOf, healthWords, isHardYear, kindOfId, nationOf, regionHealth, regionName, regionOf, type GameState, type PlayerId } from '@cc/engine';
+import { edgeCorners, tileOutline, traceTile } from './geometry.js';
 import { isTileExplored, tileToScreen, visibleRange, type Scene } from './index.js';
 
 type Ctx2D = CanvasRenderingContext2D;
@@ -31,6 +32,8 @@ export function drawClaimBorders(ctx: Ctx2D, scene: Scene, opts: { width?: numbe
   const claimOf = (x: number, y: number): PlayerId | undefined => (x < 0 || y < 0 || x >= w || y >= s.map.height ? undefined : s.map.tiles[y * w + x].claim);
   const lw = opts.width ?? Math.max(1.5, z * 0.05);
   const inset = lw / 2 + 1;
+  const grid = gridOf(s);
+  const hex = grid.kind === 'hex';
   ctx.save();
   ctx.lineCap = 'round';
   // Dashed where a style's roads are lines of the same colour.
@@ -39,13 +42,24 @@ export function drawClaimBorders(ctx: Ctx2D, scene: Scene, opts: { width?: numbe
     for (let x = r.x0; x <= r.x1; x++) {
       const claim = claimOf(x, y);
       if (!claim || (!all && kindOfId(claim) !== 'people') || !isTileExplored(scene, x, y)) continue;
-      const p = tileToScreen(scene, x, y);
-      const edges: [number, number, number, number, boolean][] = [
-        [p.x + inset, p.y + inset, p.x + z - inset, p.y + inset, claimOf(x, y - 1) !== claim],
-        [p.x + z - inset, p.y + inset, p.x + z - inset, p.y + z - inset, claimOf(x + 1, y) !== claim],
-        [p.x + inset, p.y + z - inset, p.x + z - inset, p.y + z - inset, claimOf(x, y + 1) !== claim],
-        [p.x + inset, p.y + inset, p.x + inset, p.y + z - inset, claimOf(x - 1, y) !== claim],
-      ];
+      let edges: [number, number, number, number, boolean][];
+      if (hex) {
+        // On hexes, each of the six edges facing a tile with another claim, inset like the squares'.
+        const pts = tileOutline(scene, x, y, inset);
+        const o = grid.neighbourOffsets(x, y);
+        edges = grid.directions.map((_, d) => {
+          const [a, b] = edgeCorners(grid, d);
+          return [pts[a].x, pts[a].y, pts[b].x, pts[b].y, claimOf(x + o[2 * d], y + o[2 * d + 1]) !== claim];
+        });
+      } else {
+        const p = tileToScreen(scene, x, y);
+        edges = [
+          [p.x + inset, p.y + inset, p.x + z - inset, p.y + inset, claimOf(x, y - 1) !== claim],
+          [p.x + z - inset, p.y + inset, p.x + z - inset, p.y + z - inset, claimOf(x + 1, y) !== claim],
+          [p.x + inset, p.y + z - inset, p.x + z - inset, p.y + z - inset, claimOf(x, y + 1) !== claim],
+          [p.x + inset, p.y + inset, p.x + inset, p.y + z - inset, claimOf(x - 1, y) !== claim],
+        ];
+      }
       ctx.beginPath();
       for (const [x0, y0, x1, y1, on] of edges) {
         if (!on) continue;
@@ -77,6 +91,8 @@ export function drawLandOverlay(ctx: Ctx2D, scene: Scene): void {
   const z = scene.camera.zoom;
   const r = visibleRange(scene);
   const w = s.map.width;
+  const grid = gridOf(s);
+  const hex = grid.kind === 'hex';
   ctx.save();
   for (let y = r.y0; y <= r.y1; y++) {
     for (let x = r.x0; x <= r.x1; x++) {
@@ -84,6 +100,40 @@ export function drawLandOverlay(ctx: Ctx2D, scene: Scene): void {
       if (!isTileExplored(scene, x, y)) continue;
       const p = tileToScreen(scene, x, y);
       const water = tile.t === 'ocean' || tile.t === 'highSeas';
+      if (hex) {
+        // On hexes: the tint fills the hex and a region edge is drawn on each of its six sides
+        // (each shared edge drawn from both tiles, which reads the same at this alpha).
+        if (land && !water) {
+          const region = regionOf(land, x, y);
+          ctx.globalAlpha = 0.32;
+          ctx.fillStyle = land.health ? healthColor(regionHealth(s, region)) : tile.claim ? nationOf(s, tile.claim).color : 'transparent';
+          ctx.beginPath();
+          traceTile(ctx, scene, x, y);
+          ctx.fill();
+          ctx.globalAlpha = 0.5;
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          const pts = tileOutline(scene, x, y);
+          const o = grid.neighbourOffsets(x, y);
+          for (let d = 0; d < grid.directions.length; d++) {
+            const nx = x + o[2 * d];
+            const ny = y + o[2 * d + 1];
+            if (nx < 0 || ny < 0 || nx >= w || ny >= s.map.height || regionOf(land, nx, ny) === region) continue;
+            const [a, b] = edgeCorners(grid, d);
+            ctx.moveTo(pts[a].x, pts[a].y);
+            ctx.lineTo(pts[b].x, pts[b].y);
+          }
+          ctx.stroke();
+        } else if (!land && tile.claim) {
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = nationOf(s, tile.claim).color;
+          ctx.beginPath();
+          traceTile(ctx, scene, x, y);
+          ctx.fill();
+        }
+        continue;
+      }
       if (land && !water) {
         const region = regionOf(land, x, y);
         ctx.globalAlpha = 0.32;
