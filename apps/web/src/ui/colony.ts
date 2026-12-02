@@ -47,6 +47,8 @@ import {
   type Unit,
   peopleLandClosedTo,
   sideName,
+  libertyCut,
+  sentenceText,
 } from '@cc/engine';
 import type { MapRenderer } from '@cc/render-api';
 import type { App, Screen } from '../app.js';
@@ -125,13 +127,13 @@ export class ColonyScreen implements Screen {
         h('h2', null, colony.name),
         h('span', { class: 'muted' }, town
           ? `People ${pop} · Food ${colony.goods.food} · ${councilText(s, colony.owner, 'product').replace(/^./, (c) => c.toUpperCase())} ${report.produced.bells} a turn${land?.words ? ` · Land ${land.words}` : ''}`
-          : `Population ${pop} · Sons of Liberty ${report.sonsOfLiberty}% · Food ${colony.goods.food}/${foodToGrow(s, colony)}`),
+          : `Population ${pop} · Sons of Liberty ${report.sonsOfLiberty}%${libertyCut(s, colony) > 0 ? ` (convicts: liberty −${Math.round(libertyCut(s, colony) * 100)}%)` : ''} · Food ${colony.goods.food}/${foodToGrow(s, colony)}`),
         colony.owner === this.app.viewer && !this.app.observer
           ? h('button', { class: 'btn small', disabled: !this.app.isMyTurn() || abandonProblem(s, colony.id) !== null, title: abandonProblem(s, colony.id) ?? (town ? 'Leave this small town' : 'Give up this small colony'), onclick: () => void this.abandon(colony) }, 'Abandon')
           : null,
         h('button', { class: 'btn close', onclick: () => this.app.closeScreen(), 'aria-label': 'Close colony' }, 'Close')),
       h('p', { class: 'hint' }, this.selected
-        ? `Selected: ${unitName(s.units[this.selected])}. Click a field or building to put them to work, or use the buttons below.`
+        ? `Selected: ${unitName(s.units[this.selected])}${sentenceText(s, s.units[this.selected]) ? ` (${sentenceText(s, s.units[this.selected])!.replace(/\.$/, '').toLowerCase()})` : ''}. Click a field or building to put them to work, or use the buttons below.`
         : town ? 'Click a person to select them, then click a field or building to change their work.' : 'Click a colonist to select them, then click a field or building to change their work.'),
       h('div', { class: 'colony-grid' },
         this.landPanel(colony, report.workers),

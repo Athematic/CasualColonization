@@ -20,6 +20,7 @@ import type { GameConfig, GameState } from '../types.js';
 import { AMERICAS } from './americas.js';
 import { CARIBBEAN } from './caribbean.js';
 import { NORTH_EAST } from './north-east.js';
+import { TEST_CONVICTS } from './test-convicts.js';
 import { turnOfYear, yearOf, type Calendar } from './calendar.js';
 import { AMERICAS_TEXT, capitalise, fillTemplate, type TermKey } from './terms.js';
 import type { Council, CouncilId, CouncilTextKey, Mechanics, NationEntry, NationType, NationTypeSelection, PeopleSelection, PlayerEntry, PlayablePeople, Rivals, RumourEntry, Scenario, ScenarioAi } from './types.js';
@@ -30,6 +31,7 @@ export * from './terms.js';
 export { AMERICAS, AMERICAS_GENERATOR } from './americas.js';
 export { CARIBBEAN, CARIBBEAN_CALENDAR, CARIBBEAN_GENERATOR } from './caribbean.js';
 export { NORTH_EAST, NORTH_EAST_CALENDAR } from './north-east.js';
+export { TEST_CONVICTS } from './test-convicts.js';
 
 /** The scenario of games that do not name one. */
 export const DEFAULT_SCENARIO = 'americas';
@@ -569,3 +571,5 @@ export function checkSavedScenario(s: GameState): Scenario {
 registerScenario(AMERICAS);
 registerScenario(CARIBBEAN);
 registerScenario(NORTH_EAST);
+// Hidden: the test scenario for convict transport (australia.md A11), until Australia's map exists.
+registerScenario(TEST_CONVICTS);

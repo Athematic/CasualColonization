@@ -139,6 +139,8 @@ export function newGameScreen(
   let historicalEvents = true;
   let randomEvents = true;
   let colonyCharter = true;
+  /** Convict transport, where the scenario offers it as an option (the Americas); off by default. */
+  let convicts = false;
 
   /**
    * Changes the scenario: its default nation set (the seats keep their controllers), its default
@@ -200,6 +202,7 @@ export function newGameScreen(
     historicalEvents = c.historicalEvents;
     randomEvents = c.randomEvents;
     colonyCharter = c.colonyCharter;
+    convicts = !!c.convicts;
     headYear = options.startYears.find((y) => y.turn === c.headStartTurn)?.year ?? 0;
     seedText = c.seedPhrase ?? String(c.seed);
     peopleSlots = options.peoples.map((p): PeopleSlot => ({ people: p.id, controller: c.peoples?.find((x) => x.people === p.id)?.controller ?? 'off' }));
@@ -239,6 +242,8 @@ export function newGameScreen(
     randomEvents,
     // Off where the scenario has no charter (the option is hidden then).
     colonyCharter: colonyCharter && !!options.charter,
+    // Only where the scenario offers it, and only when chosen, so other configs are as before.
+    ...(convicts && options.convicts ? { convicts: true } : {}),
     // Only real rivals is written, so alternative-history configs (and their saves and game codes) are as before.
     ...(rivals !== scenario.nations.default ? { rivals } : {}),
     // Likewise the scenario, only outside the Americas.
@@ -300,6 +305,8 @@ export function newGameScreen(
     // What the chosen scenario offers.
     /** The scenario's colony charter, if it has one (the option is hidden otherwise). */
     const CHARTER = options.charter;
+    /** The scenario's convict transport option, if it has one (hidden otherwise). */
+    const CONVICTS = options.convicts;
     const alwaysOn = [
       scenario.mechanics.favoured ? 'Favoured Nation' : null,
       'a market and prices for every home port',
@@ -414,7 +421,11 @@ export function newGameScreen(
           // Shown only when the scenario has a charter (mechanics.charter).
           CHARTER ? h('label', { class: 'rule-option', title: `Every colony after the first needs a charter from ${term(scenario, 'crown')}: ${CHARTER.base} gold for each colony the nation already has, at most ${CHARTER.cap}, scaled by difficulty.${scenario.mechanics.independence ? ' Free after the declaration of independence.' : ''}` },
             h('input', { type: 'checkbox', checked: colonyCharter || undefined, 'aria-label': 'Colony charter (founding costs gold)', onchange: (e: Event) => (colonyCharter = (e.target as HTMLInputElement).checked) }),
-            h('span', null, h('b', null, 'Colony charter (founding costs gold)'), h('br'), h('span', { class: 'muted small' }, `${Term(scenario, 'crown')} charges for each new colony after the first.`))) : null),
+            h('span', null, h('b', null, 'Colony charter (founding costs gold)'), h('br'), h('span', { class: 'muted small' }, `${Term(scenario, 'crown')} charges for each new colony after the first.`))) : null,
+          // Shown only where the scenario offers convict transport as an option (the Americas).
+          CONVICTS ? h('label', { class: 'rule-option', title: `${Term(scenario, 'crown')} transports convicts to ${CONVICTS.nations.map((n) => nationTitle(scenario, n)).join(' and ')}'s first colony from ${CONVICTS.from} to ${CONVICTS.to}. They work as petty criminals, make no bells and slow their colony's liberty, and go free after their years of service or by schooling. A nation may ask for more, or petition to end transportation once enough of its colonists support liberty.` },
+            h('input', { type: 'checkbox', checked: convicts || undefined, 'aria-label': 'Convict transport', onchange: (e: Event) => (convicts = (e.target as HTMLInputElement).checked) }),
+            h('span', null, h('b', null, 'Convict transport'), h('br'), h('span', { class: 'muted small' }, `${CONVICTS.nations.map((n) => nationTitle(scenario, n)).join(' and ')}, ${CONVICTS.from}–${CONVICTS.to}: convicts as labour, slower liberty.`))) : null),
         // Rules that are part of the game now (formerly listed as planned for 0.4 and 0.5), where the scenario has them.
         alwaysOn.length ? h('p', { class: 'muted small' }, `Always part of the game: ${alwaysOn.join(', ')}.`) : null,
         h('details', { class: 'planned-options' },

@@ -82,12 +82,27 @@ import {
   leagueProposalFor,
   formatDate,
   calendarOf,
+  cannotAsk,
+  cannotPetition,
+  convictRules,
+  libertyShare,
+  transportationRuns,
+  transportOf,
+  UNIT_TYPES,
+  yearOf,
 } from '@cc/engine';
 import type { App, Screen } from '../app.js';
 import { clear, h } from '../dom.js';
 import { confirmDialog } from './dialogs.js';
 
 /** Foreign affairs, Continental Congress and the road to independence on one screen. */
+/** A transport rate in words: "a convict a year", "a convict every second year", "3 convicts a year". */
+function rateText(perYear: number): string {
+  if (perYear === 1) return 'a convict a year';
+  if (perYear < 1) return `a convict every ${Math.round(1 / perYear) === 2 ? 'second' : `${Math.round(1 / perYear)}th`} year`;
+  return `${perYear} convicts a year`;
+}
+
 export class DiplomacyScreen implements Screen {
   el: HTMLElement;
   private body: HTMLElement;
@@ -166,7 +181,7 @@ export class DiplomacyScreen implements Screen {
         h('h2', null, 'Foreign affairs'),
         h('span', { class: 'muted' }, `Gold ${me.gold.toLocaleString()}`),
         h('button', { class: 'btn close', onclick: () => app.closeScreen(), 'aria-label': 'Close foreign affairs' }, 'Close')),
-      h('div', { class: 'diplomacy-grid' }, europe, pairs, treaties, companies, natives, congress, independence),
+      h('div', { class: 'diplomacy-grid' }, europe, pairs, treaties, companies, natives, congress, independence, this.convictCard()),
     );
   }
 
@@ -554,6 +569,65 @@ export class DiplomacyScreen implements Screen {
 
   private gift(tribe: TribeId, gold: number): void {
     this.app.dispatch({ type: 'giftTribe', tribe, gold });
+  }
+
+  /**
+   * Convict transport (convicts.ts, australia.md A11), where the game has it and the Crown sends
+   * convicts to the viewer's nation: the years and what has landed, those still serving, asking for
+   * more, and the petition to end transportation.
+   */
+  private convictCard(): HTMLElement | null {
+    const app = this.app;
+    const s = app.state;
+    const me = app.me;
+    const rules = convictRules(s);
+    const t = rules && transportOf(rules, me.id);
+    if (!rules || !t) return null;
+    const book = me.convicts;
+    const serving = Object.values(s.units).filter((u) => u.owner === me.id && UNIT_TYPES[u.type].sentence);
+    const convicts = serving.filter((u) => u.type === 'convict').length;
+    const tickets = serving.length - convicts;
+    const year = yearOf(s.turn, calendarOf(s)).year;
+    const ended = book?.ended !== undefined;
+    const runs = transportationRuns(s, me);
+    const share = libertyShare(s, me.id);
+    const status = ended
+      ? `Transportation ended by your petition in ${yearOf(book!.ended!, calendarOf(s)).year}. Free settlers are readier to come: crosses +${Math.round(rules.petitionCrosses * 100)}%.`
+      : me.independence !== 'none'
+        ? 'Transportation ended with your declaration of independence.'
+        : year < t.from
+          ? `${Term(s, 'crown')} will transport convicts to your first colony from ${t.from} to ${t.to}.`
+          : year > t.to
+            ? `Transportation to your colonies ended in ${t.to}.`
+            : `${Term(s, 'crown')} transports convicts to your first colony until ${t.to}: ${rateText(t.perYear * (book?.asked ? rules.askMul : 1))}${book?.asked ? ', as you asked for more' : ''}.`;
+    const terms = rules.freeYears > 0
+      ? `A convict serves ${rules.ticketYears} years for a ticket of leave, then ${rules.freeYears} more to be free.`
+      : `A convict serves ${rules.ticketYears} years, then is free.`;
+    const askWhy = cannotAsk(s, me.id);
+    const petitionWhy = cannotPetition(s, me.id);
+    const mine = app.isMyTurn() && !app.observer;
+    return h('div', { class: 'card convict-card' },
+      h('h3', null, 'Convict transport'),
+      h('p', null, status),
+      h('p', { class: 'small' }, `Landed so far: ${book?.landed ?? 0}. Serving now: ${convicts} ${convicts === 1 ? 'convict' : 'convicts'}${rules.freeYears > 0 ? `, ${tickets} ${tickets === 1 ? 'ticket-of-leave holder' : 'ticket-of-leave holders'}` : ''}. Free by their years: ${book?.freed ?? 0}.`),
+      h('p', { class: 'muted small' }, `${terms} Schooling shortens it. Convicts work as petty criminals and make no bells; each one at work in a colony cuts its liberty by ${Math.round(rules.liberty * 100)}%, to at most ${Math.round(rules.libertyCap * 100)}%.`),
+      ended || (!runs && askWhy) ? null : h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Support for liberty', 'aria-valuenow': share, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('span', { style: `width:${share}%` })),
+      ended || askWhy ? null : h('p', { class: 'small' }, `${share}% of your colonists support liberty; ${rules.petitionLiberty}% are needed to petition against transportation.`),
+      ended || askWhy
+        ? null
+        : h('div', { class: 'row wrap' },
+            h('button', { class: 'btn small', disabled: !mine || undefined, title: `${book?.asked ? 'Stop asking' : 'Ask'} ${term(s, 'crown')} for convicts: while you ask, its transports carry ${rules.askMul} times as many.`, onclick: () => app.dispatch({ type: 'askConvicts', on: !book?.asked }) }, book?.asked ? 'Stop asking for convicts' : 'Ask for more convicts'),
+            h('button', { class: 'btn small primary', disabled: !mine || !!petitionWhy || undefined, title: petitionWhy ?? 'Ask the Crown to send no more convicts to your colonies.', onclick: () => void this.petition() }, 'Petition to end transportation')));
+  }
+
+  private async petition(): Promise<void> {
+    const ok = await confirmDialog(
+      'Petition to end transportation?',
+      `${Term(this.app.state, 'crown')} will send no more convicts to your colonies, and free settlers will be readier to come. Those already serving finish their sentences. This cannot be undone.`,
+      'Send the petition',
+      'Not yet',
+    );
+    if (ok) this.app.dispatch({ type: 'petitionConvicts' });
   }
 
   private async declare(): Promise<void> {

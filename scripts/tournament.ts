@@ -25,8 +25,6 @@
 // plays the hidden test scenario with convicts at Australia's rules for every nation. With convicts
 // the run also prints the convicts' table.
 import { availableParallelism } from 'node:os';
-// The hidden test scenario `test-convicts` (convict transport for every nation), registered on import.
-import '../packages/engine/test/convicts-scenario.ts';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { AI_LEVELS, arenaGames, DEFAULT_SCENARIO, DIFFICULTY_LEVELS, formatArena, formatConvicts, getScenario, listScenarios, formatCrown, formatEvents, formatFeatures, formatPeoples, formatProsperity, formatRelations, formatScoreSplit, formatRelationsLine, formatWays, playablePeoples, playArenaRound, runArena, summarise, type AiLevel, type ArenaEntry, type ArenaOptions, type DifficultyId, type MapSize, type Rivals, type TribeId } from '../packages/engine/src/index.ts';
 

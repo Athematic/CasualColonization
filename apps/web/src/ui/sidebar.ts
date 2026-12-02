@@ -55,6 +55,7 @@ import {
   type Colony,
   type GoodId,
   type Settlement,
+  sentenceText,
 } from '@cc/engine';
 import { riverCourse, traceStrand } from '@cc/render-api';
 import type { App } from '../app.js';
@@ -282,6 +283,8 @@ export class Sidebar {
           h('div', { class: 'unit-name' }, unitName(u)),
           h('div', { class: 'muted' }, `Moves ${movesText(u, s)}${u.role === 'pioneer' ? ` · Tools ${u.tools}` : ''}`),
           h('div', { class: 'muted' }, orders),
+          // A convict's or ticket-of-leave holder's years still to serve (convicts.ts).
+          sentenceText(s, u) ? h('div', { class: 'muted small sentence' }, sentenceText(s, u)) : null,
           tile ? h('div', { class: 'muted' }, tileDescription(tile)) : null,
           (() => {
             // The land's health where the unit stands (native-nations.md T10).

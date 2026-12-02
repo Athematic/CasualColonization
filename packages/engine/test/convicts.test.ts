@@ -1,7 +1,6 @@
 // Convict transport (docs/design/australia.md A11, Australia step 5; convicts.ts): the Americas'
 // New game option and the hidden test scenario `test-convicts` (convicts-scenario.ts).
 import { describe, expect, it } from 'vitest';
-import './convicts-scenario.js';
 import {
   AMERICAS,
   applyCommand,

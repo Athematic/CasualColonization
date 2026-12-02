@@ -31,7 +31,7 @@ import { BUILDINGS, SCHOOL_TEACHERS, TEACH_TURNS } from './rules/buildings.js';
 import { GOOD_DEFS, emptyGoods, type GoodId } from './rules/goods.js';
 import { type PlayerId } from './rules/nations.js';
 import { COLONY_BUILDS, PIONEER_MAX_TOOLS, ROLES, UNIT_TYPES, type RoleId, type UnitTypeId } from './rules/units.js';
-import { convictCrosses, convictLiberty } from './convicts.js';
+import { convictCrosses, convictLiberty, convictRules } from './convicts.js';
 import { runCustomHouse } from './europe.js';
 import { addOf, modifiers } from './scenarios/modifiers.js';
 import { noteMining } from './mines.js';
@@ -639,7 +639,7 @@ function noteTakenInColony(s: GameState, colony: Colony, report: ColonyReport): 
  * What a student becomes: a criminal a servant, a servant a free colonist, a free colonist the
  * teacher's expert; a convict a ticket-of-leave holder, and a holder a free colonist (convicts.ts).
  */
-function taughtType(student: Unit, teacher: Unit): UnitTypeId {
+function taughtType(s: GameState, student: Unit, teacher: Unit): UnitTypeId {
   switch (student.type) {
     case 'pettyCriminal':
       return 'indenturedServant';
@@ -647,7 +647,8 @@ function taughtType(student: Unit, teacher: Unit): UnitTypeId {
     case 'ticketOfLeave':
       return 'freeColonist';
     case 'convict':
-      return 'ticketOfLeave';
+      // Straight to freedom where the rules have no ticket of leave (the Americas).
+      return (convictRules(s)?.freeYears ?? 1) > 0 ? 'ticketOfLeave' : 'freeColonist';
     default:
       return teacher.type;
   }
@@ -676,7 +677,7 @@ function processSchool(s: GameState, colony: Colony): void {
       continue;
     }
     const before = UNIT_TYPES[student.type].name;
-    student.type = taughtType(student, teacher);
+    student.type = taughtType(s, student, teacher);
     // A convict taught starts its ticket of leave's years now; a ticket-of-leave holder taught is free (convicts.ts).
     if (UNIT_TYPES[student.type].sentence) student.servedSince = s.turn;
     else delete student.servedSince;

@@ -78,6 +78,8 @@ export interface GameCodeSettings {
   historicalEvents: boolean;
   randomEvents: boolean;
   colonyCharter: boolean;
+  /** Convict transport, the New game option of the Americas (`GameConfig.convicts`); absent when off, so codes are as before. */
+  convicts?: true;
   /** Turn on which the people take over (head start); absent for a start at the beginning. */
   headStartTurn?: number;
   /** 'real' when the game was set up with the scenario's real rivals; absent for alternative history. */
@@ -107,6 +109,7 @@ export function settingsFromConfig(config: GameConfig): GameCodeSettings {
     historicalEvents: !!config.historicalEvents,
     randomEvents: !!config.randomEvents,
     colonyCharter: !!config.colonyCharter,
+    ...(config.convicts ? { convicts: true as const } : {}),
     ...(config.headStart ? { headStartTurn: config.headStart.turn } : {}),
     ...(config.rivals === 'real' ? { rivals: 'real' as const } : {}),
     ...(config.scenario && config.scenario !== DEFAULT_SCENARIO ? { scenario: config.scenario } : {}),
@@ -135,7 +138,7 @@ function fromBase64Url(text: string): Uint8Array {
 /**
  * A compact, URL-safe code: `CC1~<game version>~<payload>`. The payload is base64url of a short
  * JSON array: [seed, phrase|0, map|0, size index, [[nation index, "h" or AI level]...],
- * difficulty index, flags (1 historical, 2 random, 4 charter), head start turn|0], followed by
+ * difficulty index, flags (1 historical, 2 random, 4 charter, 8 convicts), head start turn|0], followed by
  * "real" only for a game with real rivals, and then the scenario's id only for a game outside the
  * Americas (with 0 in the rivals' place for alternative history), so Americas codes are as before,
  * and then, only when peoples play (native-nations.md T4), their [[people id, "h" or AI level]...].
@@ -148,7 +151,7 @@ export function encodeGameCode(settings: GameCodeSettings): string {
     SIZES.indexOf(settings.mapSize),
     settings.nations.map((n) => [NATION_IDS.indexOf(n.nation as (typeof NATION_IDS)[number]), n.controller === 'human' ? 'h' : n.controller]),
     DIFFICULTY_LEVELS.indexOf(settings.difficulty),
-    (settings.historicalEvents ? 1 : 0) | (settings.randomEvents ? 2 : 0) | (settings.colonyCharter ? 4 : 0),
+    (settings.historicalEvents ? 1 : 0) | (settings.randomEvents ? 2 : 0) | (settings.colonyCharter ? 4 : 0) | (settings.convicts ? 8 : 0),
     settings.headStartTurn ?? 0,
     ...(settings.peoples?.length
       ? [settings.rivals === 'real' ? 'real' : 0, settings.scenario ?? DEFAULT_SCENARIO, settings.peoples.map((p) => [p.people, p.controller === 'human' ? 'h' : p.controller])]
@@ -206,6 +209,7 @@ export function decodeGameCode(code: string): DecodedGameCode {
       historicalEvents: !!(flags & 1),
       randomEvents: !!(flags & 2),
       colonyCharter: !!(flags & 4),
+      ...(flags & 8 ? { convicts: true as const } : {}),
       ...(typeof head === 'number' && head > 0 ? { headStartTurn: head } : {}),
       ...(rivals === 'real' ? { rivals: 'real' as const } : {}),
       ...(typeof scenario === 'string' && scenario !== DEFAULT_SCENARIO ? { scenario } : {}),
