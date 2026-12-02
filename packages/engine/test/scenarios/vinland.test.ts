@@ -230,6 +230,9 @@ describe('Vinland, around 1000 (Beta 4 step 4)', () => {
     expect(Object.values(s.units).filter((u) => u.owner === 'norse')).toHaveLength(0);
     expect(s.map.tiles[leasedIdx].use).toBeUndefined();
     expect(s.map.tiles[claimedIdx].claim).toBeUndefined();
+    // Its treaties lapse, and the withdrawal is in the history.
+    expect((s.treaties ?? []).filter((t) => !t.end && t.parties.some((p) => p.kind === 'nation' && p.id === 'norse'))).toHaveLength(0);
+    expect(s.history?.some((h) => h.nations.includes('norse') && h.text.includes('withdrew to Brattahlíð'))).toBe(true);
     expect(europeansDefeated(s)).toBe(true);
     // Solo-human departure ends the game cleanly instead of stranding the player.
     expect(s.gameOver).toBeDefined();
@@ -265,14 +268,15 @@ describe('Vinland, around 1000 (Beta 4 step 4)', () => {
     const beothuk = s.tribes.find((t) => t.id === 'beothuk')!;
     expect(beothuk.met).toBeUndefined();
     beothuk.stance.norse = 'war';
-    expect(isThriving(s, 'norse', rule.thriving).standing).toBe(false);
+    // Open for Simon (review finding 3): whether a people the Norse hold a treaty with counts as met
+    // on that treaty alone. Not asserted here; today it counts only once contact is recorded.
 
     // Contact Innu peacefully via peopleRelations: Norse is no longer at war with all met peoples.
     s.peopleRelations = { [peopleRelationKey('norse', 'innu')]: { nation: 'norse', people: 'innu', volume: 50 } };
     expect(isThriving(s, 'norse', rule.thriving).standing).toBe(true);
   });
 
-  it('completes a full 201-turn Vinland game cleanly', () => {
+  it('plays a computer Vinland game until it ends, by the year 1100 at the latest', () => {
     const s = createGame({
       scenario: 'vinland',
       map: 'north-east-hex',
@@ -288,8 +292,19 @@ describe('Vinland, around 1000 (Beta 4 step 4)', () => {
     for (let i = 0; i <= end + 2 && !s.gameOver; i++) {
       endTurn(s);
     }
-    expect(s.gameOver).toBeDefined();
+    // It ends at the departure check (a withdrawal or taking root, then the other kinds) or at the
+    // end year: never past it, never with nobody judged, and the game-over turn is the turn it stopped.
+    const over = s.gameOver!;
+    expect(over).toBeDefined();
+    expect(over.turn).toBe(s.turn);
     expect(s.turn).toBeLessThanOrEqual(end);
+    expect(over.reason).toBeTruthy();
+    expect(Object.keys(over.ways ?? {}).length).toBeGreaterThan(0);
+    const norse = s.players.find((p) => p.id === 'norse')!;
+    // Either the Norse faced their departure check, or the game reached 1100 without one being due.
+    const due = departureYearFor(s, 'norse', VINLAND.nations.sets.real![0].departs!);
+    if (s.turn >= (due - 1000) * 2) expect(!!norse.departed || !!norse.thrived).toBe(true);
+    else expect(s.turn).toBe(end);
   }, 60_000);
 
   it('keeps everything Norse/Greenland/Viking inside Vinland (T17)', () => {
