@@ -1,3 +1,4 @@
+/** The colony screen's message for a closed work ring (hex flower) and the New game screen's peoples per map (Beta 4). */
 import { describe, expect, it } from 'vitest';
 import { createGame, getScenario, gridOf, newGameOptions, type Colony } from '@cc/engine';
 import { closedWorkAreaMessage } from '../src/ui/colony.js';
@@ -46,7 +47,8 @@ describe('closedWorkAreaMessage', () => {
     expect(r2).toBeDefined();
     expect(closedWorkAreaMessage(state, colony, r1![0], r1![1])).toBeNull();
     expect(closedWorkAreaMessage(state, colony, r2![0], r2![1])).toBe('Ring 2 opens at size 5.');
-    expect(closedWorkAreaMessage(state, colony, cx, cy)).toBe("That tile is outside the colony's work area.");
+    expect(closedWorkAreaMessage(state, colony, cx, cy)).toBe("The colony's own tile works itself: put the colonist on a field around it.");
+    expect(closedWorkAreaMessage(state, colony, cx, cy + 3)).toBe("That tile is outside the colony's work area.");
   });
 });
 

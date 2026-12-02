@@ -79,11 +79,12 @@ function ringGate(s: GameState, ring: number): string {
 }
 
 /**
- * Error message when a tile is outside the colony's currently open work area, or null when it is
- * open to work. Checked before native/people land prompts and Docks checks so clicking a closed
+ * Error message when a tile is the colony's own or outside its currently open work area, or null
+ * when it is open to work. Checked before native/people land prompts and Docks checks so clicking a closed
  * outer ring never opens Buy/Lease/Take or shows a misleading Docks message.
  */
 export function closedWorkAreaMessage(s: GameState, colony: Colony, x: number, y: number): string | null {
+  if (x === colony.x && y === colony.y) return "The colony's own tile works itself: put the colonist on a field around it.";
   if (inColonyWorkArea(s, colony, x, y)) return null;
   const ring = gridOf(s).distance(colony.x, colony.y, x, y);
   if (ring > openRings(s, colony) && ring <= workReach(s)) {
